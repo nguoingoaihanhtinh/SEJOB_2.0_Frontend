@@ -76,6 +76,25 @@ export const updateCompanyApplication = createAsyncThunk(
     }
 );
 
+// Move several applications of my company to one status (Kanban multi-select).
+// BE: PATCH /api/applications/company/bulk-status -> { data: { status, updated: number[], failed: [{ id, reason }] } }
+export const bulkUpdateCompanyApplications = createAsyncThunk(
+    "applications/bulkUpdateCompanyApplications",
+    async ({ ids, data = {} }, { rejectWithValue }) => {
+        try {
+            const body = Object.fromEntries(
+                Object.entries({ ...data, application_ids: ids }).filter(
+                    ([, value]) => value !== undefined && value !== null
+                )
+            );
+            const response = await api.patch(`${companyApiBaseUrl}/bulk-status`, body);
+            return response.data;
+        } catch (error) {
+            return rejectWithValue(error.response?.data?.message || "Something went wrong");
+        }
+    }
+);
+
 // Service applications for Students/Users
 export const getApplications = createAsyncThunk(
     "applications/getApplications",
@@ -266,6 +285,14 @@ const applicationsSlice = createSlice({
                     state.applications[index] = { ...state.applications[index], ...action.payload.data };
                 }
                 state.application = action.payload.data;
+            })
+            // No "loading" status here: the board stays on screen while the change is saved.
+            .addCase(bulkUpdateCompanyApplications.fulfilled, (state, action) => {
+                const { status, updated = [] } = action.payload.data || {};
+                const updatedIds = new Set(updated);
+                state.applications = state.applications.map((app) =>
+                    updatedIds.has(app.id) ? { ...app, status } : app
+                );
             })
             .addCase(updateCompanyApplication.rejected, (state, action) => {
                 state.status = "failed";

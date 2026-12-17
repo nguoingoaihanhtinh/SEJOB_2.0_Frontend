@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { Avatar, Box, Button, Chip, CircularProgress, Paper, Stack, Tab, Tabs, Typography } from "@mui/material";
+import { Alert, Avatar, Box, Button, Chip, CircularProgress, Paper, Stack, Tab, Tabs, Typography } from "@mui/material";
 import { MailOutline as MailOutlineIcon } from "@mui/icons-material";
 import { Modal, Pagination, notification } from "antd";
 import { getMyInvitations, respondInvitation } from "../../../../modules/services/invitationService";
@@ -99,6 +99,10 @@ export default function Invitation() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { myInvitations, myPagination, myStatus, respondingId } = useSelector((state) => state.invitations);
+  const currentUser = useSelector((state) => state.auth.user);
+  const studentInfo = Array.isArray(currentUser?.student_info) ? currentUser.student_info[0] : currentUser?.student_info;
+  // Employers only see students who opted in, so explain why there may be no invitations.
+  const isHiddenFromEmployers = Boolean(currentUser) && studentInfo?.open_for_opportunities !== true;
   const [statusTab, setStatusTab] = useState("");
   const [page, setPage] = useState(1);
   const [declineTarget, setDeclineTarget] = useState(null);
@@ -146,6 +150,20 @@ export default function Invitation() {
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {t("invitations.subtitle")}
       </Typography>
+
+      {isHiddenFromEmployers && (
+        <Alert
+          severity="info"
+          sx={{ mb: 2 }}
+          action={
+            <Button color="inherit" size="small" onClick={() => navigate("/profile/user-profile")} sx={{ textTransform: "none" }}>
+              {t("invitations.goToProfile")}
+            </Button>
+          }
+        >
+          {t("invitations.hiddenFromEmployers")}
+        </Alert>
+      )}
 
       <Tabs
         value={statusTab}

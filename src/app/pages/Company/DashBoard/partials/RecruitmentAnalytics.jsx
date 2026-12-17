@@ -103,6 +103,32 @@ function StatusBars({ funnel }) {
   );
 }
 
+// Cumulative hiring funnel: applications that ever reached each stage, with the step-to-step conversion.
+function CumulativeFunnel({ funnel }) {
+  const { t } = useTranslation();
+  const top = Math.max(1, funnel[0]?.count ?? 0);
+  return (
+    <div className="space-y-2">
+      {funnel.map(({ status, count, conversionFromPrevious }) => (
+        <div key={status} className="grid grid-cols-[8rem_1fr_6rem] sm:grid-cols-[10rem_1fr_7rem] items-center gap-3 text-sm">
+          <span className="text-gray-600 truncate">{t(`applicantList.table.stages.${status}`)}</span>
+          <div className="h-5 bg-gray-50 rounded">
+            {count > 0 && <div className="h-5 rounded" style={{ width: `${(count / top) * 100}%`, backgroundColor: BAR_COLOR }} />}
+          </div>
+          <span className="text-gray-900 font-medium tabular-nums text-right">
+            {count}
+            {conversionFromPrevious !== null && conversionFromPrevious !== undefined && (
+              <span className="text-gray-500 font-normal ml-2" title={t("company.dashboard.analytics.fromPrevious")}>
+                {conversionFromPrevious}%
+              </span>
+            )}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Company dashboard: recruitment analytics from GET /api/companies/:id/stats/advanced. */
 export default function RecruitmentAnalytics({ companyId }) {
   const { t, i18n } = useTranslation();
@@ -143,6 +169,13 @@ export default function RecruitmentAnalytics({ companyId }) {
 
   const jobColumns = [
     { title: t("company.dashboard.analytics.job"), dataIndex: "title", ellipsis: true, width: 240 },
+    { title: t("company.dashboard.analytics.views"), dataIndex: "viewsCount", align: "right", sorter: (a, b) => (a.viewsCount ?? 0) - (b.viewsCount ?? 0) },
+    {
+      title: t("company.dashboard.analytics.viewToApply"),
+      dataIndex: "viewToApplyRate",
+      align: "right",
+      render: (v) => (v === null || v === undefined ? "—" : `${v}%`),
+    },
     { title: t("company.dashboard.analytics.applications"), dataIndex: "applicationsCount", align: "right", defaultSortOrder: "descend", sorter: (a, b) => a.applicationsCount - b.applicationsCount },
     { title: t("applicantList.table.stages.Shortlisted"), dataIndex: "shortlistedCount", align: "right" },
     { title: t("applicantList.table.stages.Interview_Scheduled"), dataIndex: "interviewCount", align: "right" },
@@ -188,7 +221,14 @@ export default function RecruitmentAnalytics({ companyId }) {
       ) : data ? (
         <Spin spinning={status === "loading"}>
           <div className="space-y-6">
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <StatTile label={t("company.dashboard.analytics.views")} value={overview.viewsCount ?? 0}>
+                <Growth value={overview.growth?.viewsPercent} />
+              </StatTile>
+              <StatTile
+                label={t("company.dashboard.analytics.viewToApply")}
+                value={overview.viewToApplyRate === null || overview.viewToApplyRate === undefined ? "—" : `${overview.viewToApplyRate}%`}
+              />
               <StatTile label={t("company.dashboard.analytics.applications")} value={overview.totalApplications}>
                 <Growth value={overview.growth?.applicationsPercent} />
               </StatTile>
@@ -202,10 +242,18 @@ export default function RecruitmentAnalytics({ companyId }) {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <section>
+                <h4 className="font-medium text-gray-800 mb-1">{t("company.dashboard.analytics.funnel")}</h4>
+                <p className="text-xs text-gray-500 mb-3">{t("company.dashboard.analytics.funnelHint")}</p>
+                <CumulativeFunnel funnel={data.funnel || []} />
+              </section>
+              <section>
                 <h4 className="font-medium text-gray-800 mb-1">{t("company.dashboard.analytics.byStatus")}</h4>
                 <p className="text-xs text-gray-500 mb-3">{t("company.dashboard.analytics.byStatusHint")}</p>
-                <StatusBars funnel={data.funnel || []} />
+                <StatusBars funnel={data.statusBreakdown || []} />
               </section>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <section>
                 <h4 className="font-medium text-gray-800 mb-3">{t("company.dashboard.analytics.invitations")}</h4>
                 <div className="grid grid-cols-2 gap-3">

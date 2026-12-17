@@ -7,7 +7,8 @@ import SimilarJobs from "./partials/SimilarJobs";
 import { layoutType } from "../../../lib";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
+import { recordJobView } from "../../../modules/services/recruitmentStatsService";
 import { CircularProgress, Box, Skeleton, Container } from "@mui/material";
 import { Modal } from "antd";
 import { AUTHENTICATED } from "../../../../settings/localVar";
@@ -123,6 +124,8 @@ export default function JobDescription({
     }
   }, [job?.status, t]);
  
+  const lastViewRecorded = useRef(null);
+
   const fetchJob = async () => {
     if (!jobId) return;
 
@@ -134,6 +137,11 @@ export default function JobDescription({
       if (res?.data) {
         setJob(res.data);
         setJobStatus("success");
+        // Count a view only on the real job page (not previews), once per job id per mount.
+        if (layout === layoutType.full && lastViewRecorded.current !== jobId) {
+          lastViewRecorded.current = jobId;
+          recordJobView(jobId);
+        }
       } else {
         setJob(null);
         setJobStatus("failed");

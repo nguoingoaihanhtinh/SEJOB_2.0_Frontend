@@ -3,7 +3,7 @@ import { useDispatch } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { DatePicker, Input, InputNumber, Modal, Select, notification } from "antd";
 import { ApplicationStatus } from "@/lib/enums";
-import { updateCompanyApplication } from "@/modules/services/applicationsService";
+import { bulkUpdateCompanyApplications, updateCompanyApplication } from "@/modules/services/applicationsService";
 
 // Stage changes an employer may make. Mirrors LIST_EMPLOYER_ALLOWED_UPDATE_STATUS in the BE
 // (src/types/common.ts); the BE rejects anything else.
@@ -72,16 +72,19 @@ const footerButtons = (t, onCancel, onOk, okDisabled, okKey = "save") => [
  * Interview_Scheduled asks for time + location, Offered asks for a salary,
  * Hired / Rejected ask for confirmation. Every other stage is saved at once.
  *
- * Usage: const { requestStageChange, stageModals } = useStageChange();
- *        requestStageChange(applicationId, targetStage);  ...  render {stageModals}
+ * Usage: const { requestStageChange, stageModals, isUpdating } = useStageChange();
+ *        requestStageChange(applicationId, targetStage);       // one application
+ *        requestStageChange([id1, id2, ...], targetStage);     // several (PATCH .../company/bulk-status)
+ *        ...  render {stageModals}
  */
 export default function useStageChange({ onSuccess, onError } = {}) {
   const { t } = useTranslation();
   const dispatch = useDispatch();
 
-  // { id, stage } of the change waiting for extra input; null when no modal is open.
+  // { id, stage } of the change waiting for extra input (id may be an array); null when no modal is open.
   const [pending, setPending] = useState(null);
-  const [updatingId, setUpdatingId] = useState(null);
+  const [updatingIds, setUpdatingIds] = useState(() => new Set());
+  const isUpdating = (id) => updatingIds.has(id);
   const [interviewTime, setInterviewTime] = useState(null);
   const [interviewLocation, setInterviewLocation] = useState("");
   const [salaryAmount, setSalaryAmount] = useState(null);
@@ -95,8 +98,39 @@ export default function useStageChange({ onSuccess, onError } = {}) {
     setSalaryCurrency("VND");
   };
 
+  const saveBulk = async (ids, stage, extra) => {
+    setUpdatingIds(new Set(ids));
+    try {
+      const result = await dispatch(bulkUpdateCompanyApplications({ ids, data: { status: stage, ...extra } })).unwrap();
+      const { updated = [], failed = [] } = result?.data || {};
+      if (updated.length) {
+        notification.success({
+          message: t("applicantList.pipeline.bulkMoved", { count: updated.length, stage: t(`applicantList.table.stages.${stage}`) }),
+          placement: "topRight",
+        });
+      }
+      if (failed.length) {
+        notification.warning({
+          message: t("applicantList.pipeline.bulkFailed", { count: failed.length }),
+          description: [...new Set(failed.map((f) => f.reason))].slice(0, 3).join(" · "),
+          placement: "topRight",
+        });
+      }
+      onSuccess?.(result?.data, stage);
+      return failed.length === 0;
+    } catch (error) {
+      const description = typeof error === "string" ? error : error?.message;
+      notification.error({ message: t("applicantDetails.stageUpdateFailed"), description, placement: "topRight" });
+      onError?.(error, stage);
+      return false;
+    } finally {
+      setUpdatingIds(new Set());
+    }
+  };
+
   const saveStage = async (id, stage, extra = {}) => {
-    setUpdatingId(id);
+    if (Array.isArray(id)) return saveBulk(id, stage, extra);
+    setUpdatingIds(new Set([id]));
     try {
       const result = await dispatch(updateCompanyApplication({ id, data: { status: stage, ...extra } })).unwrap();
       notification.success({
@@ -112,11 +146,12 @@ export default function useStageChange({ onSuccess, onError } = {}) {
       onError?.(error, stage);
       return false;
     } finally {
-      setUpdatingId(null);
+      setUpdatingIds(new Set());
     }
   };
 
   const requestStageChange = (id, stage) => {
+    if (Array.isArray(id) && id.length === 0) return;
     if (
       stage === ApplicationStatus.INTERVIEW_SCHEDULED ||
       stage === ApplicationStatus.OFFERED ||
@@ -225,5 +260,5 @@ export default function useStageChange({ onSuccess, onError } = {}) {
     </>
   );
 
-  return { requestStageChange, stageModals, updatingId };
+  return { requestStageChange, stageModals, isUpdating };
 }

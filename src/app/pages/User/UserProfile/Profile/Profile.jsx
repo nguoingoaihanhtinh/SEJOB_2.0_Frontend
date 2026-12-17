@@ -11,6 +11,7 @@ import AboutSection from './partials/AboutSection';
 import ExperienceSection from './partials/ExperienceSection';
 import EducationSection from './partials/EducationSection';
 import ProfileCompletionCard from './partials/ProfileSidebar';
+import OpportunityToggle from './partials/OpportunityToggle';
 import {
     SkillsSection,
     ProjectsSection,
@@ -148,6 +149,12 @@ export default function Profile() {
                 <Box sx={{ display: 'flex', gap: 4, alignItems: 'flex-start' }}>
                     {/* Main Content */}
                     <Box sx={{ flex: 1, maxWidth: 900 }}>
+                        {/* The sidebar (with this switch) is hidden below md, so show it here on small screens. */}
+                        <OpportunityToggle
+                            checked={openForOpportunities}
+                            onChange={handlers.handleToggleOpenForOpportunities}
+                            sx={{ display: { xs: 'block', md: 'none' }, mt: 2, mb: 2 }}
+                        />
                         <motion.div
                             initial="hidden"
                             animate="visible"
@@ -304,49 +311,11 @@ export default function Profile() {
                     >
                         {/* Open for Opportunities Toggle */}
                         <Box sx={{ width: { xs: '100%', sm: 300 }, position: { xs: 'static', sm: 'sticky' }, top: { sm: 20 }, mb: { xs: 3, sm: 0 } }}>
-                            <Box sx={{
-                                bgcolor: 'background.paper',
-                                p: { xs: 2.5, sm: 4 },
-                                borderRadius: 2,
-                                border: 1,
-                                borderColor: 'divider',
-                                mb: 2
-                            }}>
-                                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                    <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                                        {t("profile.open_for_opportunities")}
-                                    </Typography>
-                                    <Box
-                                        onClick={() => handlers.handleToggleOpenForOpportunities(!openForOpportunities)}
-                                        sx={{
-                                            width: 50,
-                                            height: 28,
-                                            borderRadius: 14,
-                                            bgcolor: openForOpportunities ? 'primary.main' : 'grey.300',
-                                            position: 'relative',
-                                            cursor: 'pointer',
-                                            transition: 'background-color 0.3s',
-                                            '&:hover': {
-                                                opacity: 0.9
-                                            }
-                                        }}
-                                    >
-                                        <Box
-                                            sx={{
-                                                width: 22,
-                                                height: 22,
-                                                borderRadius: '50%',
-                                                bgcolor: 'white',
-                                                position: 'absolute',
-                                                top: 3,
-                                                left: openForOpportunities ? 25 : 3,
-                                                transition: 'left 0.3s',
-                                                boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
-                                            }}
-                                        />
-                                    </Box>
-                                </Box>
-                            </Box>
+                            <OpportunityToggle
+                                checked={openForOpportunities}
+                                onChange={handlers.handleToggleOpenForOpportunities}
+                                sx={{ mb: 2 }}
+                            />
                         </Box>
 
                         <motion.div

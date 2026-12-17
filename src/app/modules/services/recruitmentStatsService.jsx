@@ -7,7 +7,9 @@ import api from "../AxiosInstance";
 //         overview: { totalJobs, activeJobs, totalApplications, hiredOrOfferedCount, conversionRate,
 //                     averageReviewHours, averageTimeToHireHours,
 //                     growth: { applicationsPercent, hiredPercent, invitationsPercent } },
-//         funnel: [{ status, count, percentage }],   // applications currently in each status
+//         overview also has viewsCount, viewToApplyRate, growth.viewsPercent
+//         funnel: [{ status, count, percentage, conversionFromPrevious }],   // cumulative: ever reached the stage
+//         statusBreakdown: [{ status, count, percentage }],   // applications currently in each status
 //         invitations: { totalSent, pending, accepted, declined, cancelled, acceptanceRate },
 //         timeline: [{ period, applications, hired, invitations }],   // only periods that have data
 //         jobPerformance: [{ jobId, title, status, quantity, applicationsCount, shortlistedCount, interviewCount,
@@ -19,6 +21,17 @@ const toQuery = ({ preset, groupBy, jobId }) => {
   if (groupBy) params.group_by = groupBy;
   if (jobId) params.job_id = jobId;
   return params;
+};
+
+// Counts one view of a job page (POST /api/jobs/:id/views; the BE de-duplicates repeat views).
+// Fire-and-forget: a failure must never break the job page.
+export const recordJobView = async (jobId) => {
+  if (!jobId) return;
+  try {
+    await api.post(`/api/jobs/${jobId}/views`);
+  } catch (error) {
+    console.warn("Could not record job view", error?.message);
+  }
 };
 
 export const getRecruitmentStats = createAsyncThunk(

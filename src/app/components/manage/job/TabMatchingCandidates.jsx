@@ -49,8 +49,8 @@ export default function TabMatchingCandidates({ job }) {
       .unwrap()
       .then((res) => {
         if (cancelled) return;
-        // Respect the student's "open for opportunities" choice. The BE does not filter this yet.
-        setStudents((res?.data || []).filter((s) => s.open_for_opportunities !== false));
+        // The BE already returns only students who opted in (open_for_opportunities = true); keep the same rule here.
+        setStudents((res?.data || []).filter((s) => s.open_for_opportunities === true));
         setLoadState("succeeded");
       })
       .catch(() => !cancelled && setLoadState("failed"));
