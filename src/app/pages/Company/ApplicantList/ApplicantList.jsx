@@ -16,8 +16,23 @@ import {
 } from "../../../components/ui";
 import { Avatar } from "@mui/material";
 import { ApplicationStatus } from "../../../lib/enums";
+import ApplicantKanban from "./partials/ApplicantKanban";
 
-const stages = ["Interview", "Shortlisted", "Rejected", "Hired", "Interviewed"];
+// Pipeline columns, in hiring order. Values must match ApplicationStatus (BE enum).
+const stages = [
+  ApplicationStatus.APPLIED,
+  ApplicationStatus.VIEWED,
+  ApplicationStatus.SHORTLISTED,
+  ApplicationStatus.INTERVIEW_SCHEDULED,
+  ApplicationStatus.OFFERED,
+  ApplicationStatus.HIRED,
+  ApplicationStatus.REJECTED,
+];
+
+// The pipeline shows every application at once, so it loads one large page instead of the table's page.
+const PIPELINE_LIMIT = 100;
+
+const getFullName = (applicant) => applicant.full_name || applicant.student?.full_name || "";
 
 const STATUS_CONFIG = {
   Applied: { bgColor: "bg-blue-600", textColor: "text-white", borderColor: "border-blue-200" },
@@ -28,9 +43,6 @@ const STATUS_CONFIG = {
   Hired: { bgColor: "bg-emerald-50", textColor: "text-emerald-700", borderColor: "border-emerald-200" },
   Rejected: { bgColor: "bg-red-50", textColor: "text-red-700", borderColor: "border-red-200" },
   Cancelled: { bgColor: "bg-gray-50", textColor: "text-gray-700", borderColor: "border-gray-200" },
-
-  Interview: { bgColor: "bg-orange-100", textColor: "text-orange-600", borderColor: "border-orange-200" },
-  Interviewed: { bgColor: "bg-purple-100", textColor: "text-purple-600", borderColor: "border-purple-200" },
 };
 
 export default function ApplicantsTable() {
@@ -39,28 +51,30 @@ export default function ApplicantsTable() {
   const dispatch = useDispatch();
   const [view, setView] = useState("table");
   const [search, setSearch] = useState("");
-  const { applications, pagination, status } = useSelector((state) => state.applications);
+  const { applications, pagination } = useSelector((state) => state.applications);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  // Own loading flag: the slice's `status` also turns "loading" while a stage is being saved,
+  // which would blank the whole board on every drag.
+  const [isListLoading, setIsListLoading] = useState(false);
 
+  // Refetch whenever the page, page size or view changes (the BE paginates).
   useEffect(() => {
-    dispatch(getCompanyApplications());
-  }, [dispatch]);
+    const params = view === "pipeline" ? { page: 1, limit: PIPELINE_LIMIT } : { page: currentPage, limit: pageSize };
+    setIsListLoading(true);
+    dispatch(getCompanyApplications(params)).finally(() => setIsListLoading(false));
+  }, [dispatch, view, currentPage, pageSize]);
 
+  // The BE has no search param, so the search filters the applications already loaded.
   const filteredApplicants = useMemo(() => {
     if (!applications || applications.length === 0) return [];
+    const keyword = search.trim().toLowerCase();
+    if (!keyword) return applications;
     return applications.filter((a) => {
-      const fullName = a.full_name || a.student?.full_name || "";
-      return fullName.toLowerCase().includes(search.toLowerCase());
+      const haystack = `${getFullName(a)} ${a.email || ""}`.toLowerCase();
+      return haystack.includes(keyword);
     });
   }, [search, applications]);
-
-  const grouped = useMemo(() => {
-    return stages.map((stage) => ({
-      stage,
-      list: filteredApplicants.filter((a) => a.status === stage || a.stage === stage),
-    }));
-  }, [filteredApplicants]);
 
   const handleSeeApplication = (applicant) => {
     navigate(`/applicants/${applicant.id}`, { state: { status: applicant.status } });
@@ -75,10 +89,13 @@ export default function ApplicantsTable() {
         style: { textAlign: "center" },
       }),
       render: (_, applicant) => {
-        const altName = applicant.full_name
+        const fullName = getFullName(applicant);
+        const altName = fullName
           .split(" ")
+          .filter(Boolean)
           .map((n) => n[0])
-          .join("");
+          .join("")
+          .substring(0, 2);
         return (
           <div className={`flex items-center gap-2 ${applicant.status === ApplicationStatus.APPLIED ? "pl-2" : ""}`}>
             {applicant.status === ApplicationStatus.APPLIED && (
@@ -87,7 +104,7 @@ export default function ApplicantsTable() {
             <Avatar src={applicant.avatar} sx={{ width: 40, height: 40, bgcolor: "primary.main", fontSize: "1rem" }}>
               {altName}
             </Avatar>
-            <span className="font-medium text-gray-900">{applicant.full_name}</span>
+            <span className="font-medium text-gray-900">{fullName || "N/A"}</span>
           </div>
         );
       },
@@ -184,7 +201,8 @@ export default function ApplicantsTable() {
                 <Eye className="w-4 h-4 mr-2" />
                 {t("applicantList.table.seeApplication")}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => {}}>
+              {/* Stage changes live on the details page (ChangeStageButton), with its interview/offer modals. */}
+              <DropdownMenuItem onClick={() => handleSeeApplication(applicant)}>
                 <Edit className="w-4 h-4 mr-2" />
                 {t("applicantList.table.editStage")}
               </DropdownMenuItem>
@@ -242,7 +260,7 @@ export default function ApplicantsTable() {
       </div>
 
       {view === "table" &&
-        (status === "loading" ? (
+        (isListLoading ? (
           <div className="flex-1 flex items-center justify-center">
             <Spin indicator={<LoadingOutlined spin />} size="large" />
           </div>
@@ -253,7 +271,7 @@ export default function ApplicantsTable() {
                 return record.status === "Applied" ? "bg-blue-50 font-semibold" : "";
               }}
               columns={getColumns()}
-              dataSource={applications || []}
+              dataSource={filteredApplicants}
               rowKey="id"
               bordered
               size="middle"
@@ -273,54 +291,22 @@ export default function ApplicantsTable() {
           </div>
         ))}
 
-      {/* Pipeline View */}
-      {view === "pipeline" && (
-        <div className="grid grid-cols-5 gap-4">
-          {grouped.map((g) => (
-            <div key={g.stage} className="bg-white rounded-lg shadow p-4">
-              <h4 className="font-semibold text-gray-800 mb-3">{t(`applicantList.table.stages.${g.stage}`)}</h4>
-
-              <div className="space-y-3">
-                {g.list.map((applicant) => {
-                  const fullName = applicant.full_name || applicant.student?.full_name || "N/A";
-                  const student = applicant.student || {};
-                  const avatar = student.avatar || student.users?.avatar || "";
-                  const firstLetter =
-                    fullName
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")
-                      .substring(0, 2) || "NA";
-                  const jobTitle = applicant.job?.title || applicant.job_role || "N/A";
-
-                  return (
-                    <div
-                      key={applicant.id}
-                      className="p-3 border rounded-lg hover:bg-gray-50 cursor-pointer"
-                      onClick={() => handleSeeApplication(applicant)}
-                    >
-                      <div className="flex items-center gap-3 mb-1">
-                        <Avatar
-                          src={avatar}
-                          sx={{ width: 32, height: 32, bgcolor: "primary.main", fontSize: "0.75rem" }}
-                        >
-                          {firstLetter}
-                        </Avatar>
-                        <span className="font-medium text-gray-900 text-sm">{fullName}</span>
-                      </div>
-                      <span className="text-xs text-gray-500">{jobTitle}</span>
-                    </div>
-                  );
-                })}
-
-                {g.list.length === 0 && (
-                  <p className="text-sm text-gray-500">{t("applicantList.table.noApplicants")}</p>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* Pipeline (Kanban) View */}
+      {view === "pipeline" &&
+        (isListLoading ? (
+          <div className="flex-1 flex items-center justify-center">
+            <Spin indicator={<LoadingOutlined spin />} size="large" />
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {(pagination?.total ?? 0) > (applications?.length ?? 0) && (
+              <p className="text-sm text-orange-600">
+                {t("applicantList.pipeline.truncated", { shown: applications.length, total: pagination.total })}
+              </p>
+            )}
+            <ApplicantKanban stages={stages} applicants={filteredApplicants} onOpen={handleSeeApplication} />
+          </div>
+        ))}
     </div>
   );
 }

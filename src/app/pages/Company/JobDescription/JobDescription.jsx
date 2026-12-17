@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { CircularProgress, Box, Skeleton, Container, Tab } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { getCompanyApplicationsByJobId } from "../../../modules/services/applicationsService";
-import { JobHeader, TabApplicants, TabDetails } from "../../../components/manage/job";
+import { JobHeader, TabApplicants, TabDetails, TabMatchingCandidates } from "../../../components/manage/job";
 
 export default function JobDescription({
   tabShow = "details"
@@ -15,7 +15,15 @@ export default function JobDescription({
   const jobId = searchParams.get("id");
   const dispatch = useDispatch();
   const nav = useNavigate();
-  const [tabActive, setTabActive] = useState(tabShow);
+  // ?tab=matching|applicants|details lets links (e.g. notifications) open a specific tab.
+  const [tabActive, setTabActive] = useState(() => {
+    const tab = searchParams.get("tab");
+    return ["details", "applicants", "matching"].includes(tab) ? tab : tabShow;
+  });
+  const tabParam = searchParams.get("tab");
+  useEffect(() => {
+    if (["details", "applicants", "matching"].includes(tabParam)) setTabActive(tabParam);
+  }, [tabParam]);
 
   const { job, status: jobStatus, error: jobError } = useSelector(state => state.jobs);
   const { status: applicationStatus, error: applicationError } = useSelector(state => state.applications);
@@ -209,14 +217,21 @@ export default function JobDescription({
           >
             {t("applicants")}
           </button>
+          <button
+            className={
+              `${tabActive === "matching" ? "bg-white" : "bg-neutrals-10 cursor-pointer"}
+              px-5 py-2 rounded-t-lg border-t-2 border-x-2 border-gray-200 transition-all duration-200 ease-in-out`
+            }
+            onClick={() => handleChangeTab("matching")}
+          >
+            {t("invitations.company.tab")}
+          </button>
         </div>
       </div>
 
-      {tabActive === "details" ? (
-        <TabDetails job={job} />
-      ) : (
-        <TabApplicants />
-      )}
+      {tabActive === "details" && <TabDetails job={job} />}
+      {tabActive === "applicants" && <TabApplicants />}
+      {tabActive === "matching" && <TabMatchingCandidates job={job} />}
     </div>
   );
 }

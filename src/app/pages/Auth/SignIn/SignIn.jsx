@@ -10,6 +10,7 @@ import { useCustomAlert } from "../../../hooks/useCustomAlert";
 import { useDispatch } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { Button, Input } from "@/components/ui";
+import SchoolGoogleButton from "@/components/common/SchoolGoogleButton";
 
 export default function SignIn() {
   const dispatch = useDispatch();
@@ -193,6 +194,8 @@ export default function SignIn() {
             )}
           </Button>
         </form>
+
+        <SchoolGoogleButton className="mt-6" />
       </motion.div>
 
       <CustomAlert {...alertConfig} onClose={hideAlert} />

@@ -9,6 +9,7 @@ import {
   JobDescription,
   TopCVDescription,
   MyJobs,
+  JobInvitations,
   Profile,
   ProfileDashboard,
   SignIn,
@@ -47,7 +48,6 @@ export default function UserRoutes() {
       <Route path="/company/signup" element={<CompanySignUp />} />
       <Route path="/identify" element={<Identify />} />
       <Route path="/recovery" element={<RecoverPassword />} />
-
       <Route path="/" element={<MainLayoutWrapper />}>
         <Route index element={<Home />} />
         <Route path="jobs" element={<FindJobs />} />
@@ -62,7 +62,7 @@ export default function UserRoutes() {
           <Route path="dashboard" element={<ProfileDashboard />} />
           <Route path="user-profile" element={<Profile />} />
           <Route path="my-jobs" element={<MyJobs />} />
-          <Route path="job-invitation" element={<ProfileDashboard />} />
+          <Route path="job-invitation" element={<JobInvitations />} />
           <Route path="email-subscriptions" element={<ProfileDashboard />} />
           <Route path="notifications" element={<ProfileDashboard />} />
           <Route path="settings" element={<UserProfileSettings />} />

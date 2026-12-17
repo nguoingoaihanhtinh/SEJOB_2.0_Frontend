@@ -58,6 +58,14 @@ export const ApplicationStatus = Object.freeze({
   CANCELLED: "Cancelled"
 });
 
+// Job invitation (employer invites a student to apply). Matches InvitationStatus in the BE (src/types/common.ts).
+export const InvitationStatus = Object.freeze({
+  PENDING: "pending",
+  ACCEPTED: "accepted",
+  DECLINED: "declined",
+  CANCELLED: "cancelled",
+});
+
 // Notification Types
 export const NotificationType = Object.freeze({
   SYSTEM: "System",

@@ -28,6 +28,8 @@ import { UserActivities } from './partials';
 import AITopicsCard from './partials/AITopicsCard';
 import { useSelector, useDispatch } from 'react-redux';
 import { getApplications, getSavedJobs } from '../../../../modules';
+import api from '../../../../modules/AxiosInstance';
+import { ApplicationStatus, InvitationStatus } from '../../../../lib/enums';
 
 // Helper function to get initials from name
 const getInitials = (name) => {
@@ -51,23 +53,38 @@ export default function ProfileDashboard() {
     const applications = useSelector(state => state.applications?.applications ?? []);
     const savedJobs = useSelector(state => state.savedJobs?.savedJobs ?? []);
 
+    // Pending job invitations: only the total is needed, so ask for one item and read pagination.total.
+    const [pendingInvitations, setPendingInvitations] = useState(0);
+
     // Fetch data on mount
     useEffect(() => {
         dispatch(getApplications());
         dispatch(getSavedJobs());
+
+        let cancelled = false;
+        api.get('/api/invitations/student', { params: { status: InvitationStatus.PENDING, limit: 1 } })
+            .then((res) => !cancelled && setPendingInvitations(res.data?.pagination?.total ?? 0))
+            .catch(() => !cancelled && setPendingInvitations(0));
+        return () => {
+            cancelled = true;
+        };
     }, [dispatch]);
 
     // Calculate stats from real data
-    const stats = useMemo(() => ({
-        totalJobs: applications.length,
-        savedJobs: savedJobs.length,
-        invitations: 0, // TODO: Implement invitations when API is available
-        interviewed: applications.filter(app => app.status === 'Interview' || app.status === 'Interviewed').length,
-        unsuitable: applications.filter(app => app.status === 'Rejected' || app.status === 'Declined').length,
-        interviewedPercent: applications.length > 0
-            ? Math.round((applications.filter(app => app.status === 'Interview' || app.status === 'Interviewed').length / applications.length) * 100)
-            : 0
-    }), [applications, savedJobs]);
+    const stats = useMemo(() => {
+        // "Interview" / "Interviewed" are not BE statuses; an interview is Interview_Scheduled.
+        const interviewedCount = applications.filter(app => app.status === ApplicationStatus.INTERVIEW_SCHEDULED).length;
+        return {
+            totalJobs: applications.length,
+            savedJobs: savedJobs.length,
+            invitations: pendingInvitations,
+            interviewed: interviewedCount,
+            unsuitable: applications.filter(app => app.status === ApplicationStatus.REJECTED).length,
+            interviewedPercent: applications.length > 0
+                ? Math.round((interviewedCount / applications.length) * 100)
+                : 0
+        };
+    }, [applications, savedJobs, pendingInvitations]);
 
     // Map application data to job card format (similar to MyJobs)
     const recentApplications = useMemo(() => {

@@ -60,7 +60,16 @@
     "enter_recover_code": "Enter recovery code",
     "resend_code": "Resend Code",
     "resend": "Resend",
-    "change_password": "Change Password"
+    "change_password": "Change Password",
+    "google": {
+      "or": "or",
+      "hint": "For students with an @{{domain}} email. Your account is created automatically the first time.",
+      "signingIn": "Signing you in...",
+      "reasons": {
+        "domain_not_allowed": "Only Google accounts with an @{{domain}} email are accepted. Please choose your school account.",
+        "oauth_failed": "Could not sign in with Google. Please try again."
+      }
+    }
   },
   "userActivities": {
     "title": "Your Activities"
@@ -327,7 +336,44 @@
       "viewAll": "View All",
       "applied": "{{count}} Applied",
       "of": "of",
-      "capacity": "Capacity"
+      "capacity": "Capacity",
+      "analytics": {
+        "title": "Recruitment Analytics",
+        "subtitle": "Applications, hires and invitations in the selected period, compared with the period before.",
+        "loadFailed": "Could not load recruitment analytics.",
+        "exportFailed": "Could not export the CSV file.",
+        "presets": {
+          "7d": "7 days",
+          "30d": "30 days",
+          "90d": "90 days",
+          "1y": "1 year",
+          "all": "All time"
+        },
+        "vsPrevious": "{{percent}}% vs previous period",
+        "noComparison": "No previous period",
+        "hours": "{{count}} h",
+        "days": "{{count}} days",
+        "applications": "Applications",
+        "hiredOrOffered": "Hired / offered",
+        "conversion": "Hire rate",
+        "avgReview": "Avg. time to review",
+        "avgTimeToHire": "Avg. time to hire",
+        "byStatus": "Applications by current stage",
+        "byStatusHint": "Where each application of this period stands now.",
+        "invitations": "Invitations",
+        "invitationsSent": "Sent",
+        "acceptanceRate": "Acceptance rate",
+        "timeline": "Activity over time",
+        "series": {
+          "applications": "Applications",
+          "hired": "Hired / offered",
+          "invitations": "Invitations sent"
+        },
+        "topJobs": "Jobs ranked by applications",
+        "job": "Job",
+        "invitationsColumn": "Invitations accepted / sent",
+        "noData": "No data for this period"
+      }
     },
     "branches": {
       "title": "Company Branches",
@@ -378,8 +424,56 @@
     "dashboard": "Dashboard",
     "profile": "Profile",
     "myJobs": "My Jobs",
+    "invitations": "Job Invitations",
     "notifications": "Notifications",
     "settings": "Settings"
+  },
+  "invitations": {
+    "title": "Job Invitations",
+    "subtitle": "Employers who think your profile fits their job and invite you to apply.",
+    "all": "All",
+    "status": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "cancelled": "Withdrawn"
+    },
+    "sentOn": "Sent on {{date}}",
+    "jobDeadline": "job closes on {{date}}",
+    "acceptAndApply": "Accept & apply",
+    "decline": "Decline",
+    "cancel": "Cancel",
+    "viewJob": "View job",
+    "accepted": "Invitation accepted. You can apply for the job now.",
+    "declined": "Invitation declined.",
+    "respondFailed": "Could not update the invitation",
+    "declineTitle": "Decline this invitation?",
+    "declineConfirm": "The employer will see that you declined the invitation for \"{{job}}\".",
+    "empty": "You have no invitations yet. Keep your profile complete so employers can find you.",
+    "exploreJobs": "Explore jobs",
+    "loadFailed": "Could not load your invitations.",
+    "retry": "Try again",
+    "company": {
+      "tab": "Matching Candidates",
+      "subtitle": "Students whose profile matches this job, best match first. Only students open to opportunities are listed.",
+      "match": "{{percent}}% match",
+      "invite": "Invite to apply",
+      "invited": "Invited",
+      "inviteTitle": "Invite {{name}} to apply",
+      "messageLabel": "Message to the student (optional)",
+      "defaultMessage": "Hi {{name}}, your profile looks like a good fit for our \"{{job}}\" position. We would love to receive your application!",
+      "send": "Send invitation",
+      "sent": "Invitation sent",
+      "sendFailed": "Could not send the invitation",
+      "cancelInvite": "Withdraw",
+      "cancelConfirm": "Withdraw this invitation?",
+      "cancelled": "Invitation withdrawn",
+      "cancelFailed": "Could not withdraw the invitation",
+      "declinedBefore": "Declined a previous invitation",
+      "empty": "No matching students found for this job yet.",
+      "loadFailed": "Could not load matching students.",
+      "noSkills": "No skills listed"
+    }
   },
   "modals": {
     "education": {
@@ -698,6 +792,13 @@
     "filter": "Filter",
     "pipelineView": "Pipeline View",
     "tableView": "Table View",
+    "pipeline": {
+      "hint": "Drag a card to another column to change its stage. Click a card to open the application.",
+      "emptyColumn": "No applicants",
+      "moveNotAllowed": "Cannot move this applicant",
+      "moveNotAllowedDesc": "An application cannot go from \"{{from}}\" to \"{{to}}\".",
+      "truncated": "Showing {{shown}} of {{total}} applications. Use the table view to see the rest."
+    },
     "table": {
       "fullName": "Full Name",
       "score": "Score",

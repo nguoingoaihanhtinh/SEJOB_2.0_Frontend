@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Popover, PopoverTrigger, PopoverContent } from "../ui";
-import { Bell, Briefcase, UserCheck, AlertCircle, CheckCheck, ChevronRight, FileText, ClipboardList, Send } from "lucide-react";
+import { Bell, Briefcase, UserCheck, AlertCircle, CheckCheck, ChevronRight, FileText, ClipboardList, Send, Mail, MailCheck } from "lucide-react";
 import { useSelector } from "react-redux";
 import { notificationApi } from "../../../api";
 import { useTranslation } from "react-i18next";
@@ -15,6 +15,8 @@ const NOTIFICATION_TYPE = {
   USER_CREATED: "user_created",
   APPLICATION_STATUS_UPDATED: "application_status_updated",
   NEW_CHAT_MESSAGE: "new_chat_message",
+  JOB_INVITATION_RECEIVED: "job_invitation_received", // student: an employer invited you (data.job_id, data.invitation_id)
+  JOB_INVITATION_RESPONDED: "job_invitation_responded", // employer: a student accepted/declined (data.job_id, data.status)
 }
 
 // ─── Colors ──────────────────────────────────────────────────────────────────
@@ -96,6 +98,24 @@ function getNotifMeta(type) {
         iconColor: "#0369A1",
         tagBg: "#F0F9FF",
         tagColor: "#0369A1",
+      };
+    case NOTIFICATION_TYPE.JOB_INVITATION_RECEIVED:
+      return {
+        icon: <Mail size={15} />,
+        label: "Lời mời ứng tuyển",
+        iconBg: "#E8F5E9",
+        iconColor: "#2E7D32",
+        tagBg: "#E8F5E9",
+        tagColor: "#2E7D32",
+      };
+    case NOTIFICATION_TYPE.JOB_INVITATION_RESPONDED:
+      return {
+        icon: <MailCheck size={15} />,
+        label: "Phản hồi lời mời",
+        iconBg: "#E8F5E9",
+        iconColor: "#2E7D32",
+        tagBg: "#E8F5E9",
+        tagColor: "#2E7D32",
       };
     default:
       return {
@@ -339,6 +359,11 @@ export default function NotificationSection() {
       navigate(`/applicants/${notif.data.application_id}`);
     } else if (notif.type === NOTIFICATION_TYPE.NEW_CHAT_MESSAGE) {
       navigate("/chat");
+    } else if (notif.type === NOTIFICATION_TYPE.JOB_INVITATION_RECEIVED) {
+      navigate("/profile/job-invitation");
+    } else if (notif.type === NOTIFICATION_TYPE.JOB_INVITATION_RESPONDED && _.get(notif, "data.job_id")) {
+      // Employer job page (CompanyRoutes), on the "Matching candidates" tab that shows who accepted.
+      navigate(`/job?id=${notif.data.job_id}&tab=matching`);
     }
   }
 

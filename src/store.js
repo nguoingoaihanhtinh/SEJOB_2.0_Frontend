@@ -26,6 +26,8 @@ import adminReducer from "./app/modules/services/adminService";
 import chatbotReducer from "./app/modules/services/chatbotService";
 import chatReducer from "./app/modules/services/chatService";
 import reviewReducer from "./app/modules/services/reviewService";
+import invitationsReducer from "./app/modules/services/invitationService";
+import recruitmentStatsReducer from "./app/modules/services/recruitmentStatsService";
 export default configureStore({
   reducer: {
     auth: authReducer,
@@ -55,5 +57,7 @@ export default configureStore({
     chatbot: chatbotReducer,
     chat: chatReducer,
     reviews: reviewReducer,
+    invitations: invitationsReducer,
+    recruitmentStats: recruitmentStatsReducer,
   },
 });

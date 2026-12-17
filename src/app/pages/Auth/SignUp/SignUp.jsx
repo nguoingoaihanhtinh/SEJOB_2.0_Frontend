@@ -9,6 +9,7 @@ import { useCustomAlert } from "../../../hooks/useCustomAlert";
 import { useDispatch } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { Button, Input } from "@/components/ui";
+import SchoolGoogleButton from "@/components/common/SchoolGoogleButton";
 
 export default function SignUp() {
   const nav = useNavigate();
@@ -302,6 +303,8 @@ export default function SignUp() {
             )}
           </Button>
         </form>
+
+        <SchoolGoogleButton className="mt-6" />
       </motion.div>
       <CustomAlert
         {...alertConfig}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search, Filter, MoreVertical, Eye, Edit, Trash2, FileText } from 'lucide-react';
+import { Search, Filter, MoreVertical, Eye, Edit, Trash2, FileSpreadsheet } from 'lucide-react';
+import StudentImportModal from './partials/StudentImportModal';
 import {
   Button,
   Input,
@@ -33,16 +34,17 @@ export default function StudentsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
+  const [isImportOpen, setIsImportOpen] = useState(false);
+
   const students = useSelector((state) => state.students.students);
   const pagination = useSelector((state) => state.students.pagination);
 
-  useEffect(() => {
-    dispatch(getStudents({ page: currentPage, limit: pageSize }));
-  }, [currentPage, pageSize]);
+  const loadStudents = () => dispatch(getStudents({ page: currentPage, limit: pageSize }));
 
   useEffect(() => {
-    console.log("Students from store:", students);
-  }, [students]);
+    loadStudents();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, pageSize]);
 
   return (
     <div className="space-y-6">
@@ -51,9 +53,12 @@ export default function StudentsPage() {
           <h3 className="text-gray-900 mb-1 font-semibold">Student Management</h3>
           <p className="text-gray-600">Manage student profiles, CVs, and portfolios</p>
         </div>
-        <Button className="bg-primary/90 hover:bg-primary text-white hover:scale-105 rounded-lg transition-all">
-          <Plus className="w-4 h-4" />
-          Add Student
+        <Button
+          onClick={() => setIsImportOpen(true)}
+          className="cursor-pointer bg-primary/90 hover:bg-primary text-white hover:scale-105 rounded-lg transition-all"
+        >
+          <FileSpreadsheet className="w-4 h-4" />
+          Import from Excel
         </Button>
       </div>
 
@@ -111,7 +116,7 @@ export default function StudentsPage() {
                         src={student.users.avatar}
                         className='bg-linear-to-br from-blue-500 to-purple-500'
                       >
-                        {student.users.first_name[0]}{student.users.last_name[0]}
+                        {student.users.first_name?.[0]}{student.users.last_name?.[0]}
                       </Avatar>
                       <span>{student.users.first_name} {student.users.last_name}</span>
                     </div>
@@ -168,6 +173,8 @@ export default function StudentsPage() {
           }
         }
       />
+
+      <StudentImportModal open={isImportOpen} onClose={() => setIsImportOpen(false)} onImported={loadStudents} />
     </div>
   );
 }

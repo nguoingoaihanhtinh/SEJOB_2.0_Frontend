@@ -12,6 +12,7 @@ export { default as ProfileDashboard } from "./User/UserProfile/Dashboard";
 export { default as Profile } from "./User/UserProfile/Profile";
 export { default as UserProfileSettings } from "./User/UserProfile/Settings";
 export { default as MyJobs } from "./User/UserProfile/MyJobs";
+export { default as JobInvitations } from "./User/UserProfile/Invitation";
 export { default as ContactUs } from "./ContactUs";
 
 // Company Pages

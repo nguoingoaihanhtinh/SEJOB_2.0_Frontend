@@ -262,7 +262,8 @@ const applicationsSlice = createSlice({
                 state.status = "succeeded";
                 const index = state.applications.findIndex(app => app.id === action.payload.data.id);
                 if (index !== -1) {
-                    state.applications[index] = action.payload.data;
+                    // Merge so list-only fields (full_name, job, cv_score...) survive if the update response omits them.
+                    state.applications[index] = { ...state.applications[index], ...action.payload.data };
                 }
                 state.application = action.payload.data;
             })

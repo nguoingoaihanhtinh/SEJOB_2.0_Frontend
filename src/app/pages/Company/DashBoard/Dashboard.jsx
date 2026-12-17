@@ -1,19 +1,28 @@
 import { useState, useMemo, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronRight, Eye, FileCheck } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { ChevronRight } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { getCompanyStats, getJobsByCompanyId } from "@/modules";
 import { Spin } from "antd";
+import RecruitmentAnalytics from "./partials/RecruitmentAnalytics";
+
+const EMPLOYMENT_TYPE_COLORS = [
+  { bg: "bg-purple-600" },
+  { bg: "bg-emerald-400" },
+  { bg: "bg-cyan-400" },
+  { bg: "bg-blue-400" },
+  { bg: "bg-red-500" },
+];
 
 const Dashboard = () => {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [timePeriod, setTimePeriod] = useState("Year");
-  const [activeTab, setActiveTab] = useState("Overview");
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  // The top cards and the breakdowns below use the yearly stats API for the current year
+  // (the year picker went away with the old chart; RecruitmentAnalytics has its own period filter).
+  const selectedYear = new Date().getFullYear();
   const [jobsPage, setJobsPage] = useState(1);
   const [jobsLimit, setJobsLimit] = useState(4);
 
@@ -68,21 +77,6 @@ const Dashboard = () => {
       sunday,
     };
   }, []);
-
-  const chartData = useMemo(() => {
-    if (!stats?.timeline) return [];
-
-    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-    return monthNames.map((month, index) => {
-      const monthKey = `${selectedYear}-${String(index + 1).padStart(2, "0")}`;
-      return {
-        day: month,
-        jobPosted: stats.timeline.jobsByMonth?.[monthKey] || 0,
-        jobApplied: stats.timeline.applicationsByMonth?.[monthKey] || 0,
-      };
-    });
-  }, [stats, selectedYear]);
 
   const jobsData = useMemo(() => {
     if (!jobs || jobs.length === 0) return [];
@@ -186,204 +180,64 @@ const Dashboard = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Column - Chart */}
-          <div className="lg:col-span-2 bg-white rounded-xl p-6 shadow-sm space-y-4">
-            <div className="flex justify-between items-center">
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900">{t("company.dashboard.jobStatistics")}</h3>
-                <p className="text-sm text-gray-500">
-                  {t("company.dashboard.yearlyStatistics", { year: selectedYear }) ||
-                    `Showing statistics for year ${selectedYear}`}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                {stats?.availableYears?.map((year) => (
-                  <button
-                    key={year}
-                    onClick={() => setSelectedYear(year)}
-                    className={`px-4 py-2 text-sm font-medium rounded-lg transition ${
-                      selectedYear === year ? "text-purple-600 bg-purple-50" : "text-gray-600 hover:bg-gray-50"
-                    }`}
-                  >
-                    {year}
-                  </button>
+        {/* Recruitment analytics (period-based); replaces the old yearly bar chart */}
+        <RecruitmentAnalytics companyId={currentUser.company?.id} />
+
+        {/* Breakdowns the analytics do not cover */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-white rounded-xl py-4 px-6 shadow-sm space-y-2">
+            <h3 className="text-lg font-semibold text-gray-900">{t("company.dashboard.applicantsSummary")}</h3>
+            <div className="text-4xl font-bold text-gray-900">{overview.totalApplications || 0}</div>
+            <div className="text-sm text-gray-500">{t("company.dashboard.applicants")}</div>
+
+            {Object.keys(employmentTypes).length > 0 ? (
+              <>
+                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-full flex">
+                    {Object.entries(employmentTypes).map(([_, count], index) => {
+                      const total = Object.values(employmentTypes).reduce((a, b) => a + b, 0);
+                      const percentage = total > 0 ? (count / total) * 100 : 0;
+                      return (
+                        <div
+                          key={index}
+                          className={EMPLOYMENT_TYPE_COLORS[index % EMPLOYMENT_TYPE_COLORS.length].bg}
+                          style={{ width: `${percentage}%` }}
+                        ></div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  {Object.entries(employmentTypes).map(([type, count], index) => (
+                    <div key={type} className="flex items-center justify-between text-sm">
+                      <div className="flex items-center gap-2">
+                        <div className={`w-3 h-3 ${EMPLOYMENT_TYPE_COLORS[index % EMPLOYMENT_TYPE_COLORS.length].bg} rounded`}></div>
+                        <span className="text-gray-600">{type || "Unknown"}</span>
+                      </div>
+                      <span className="font-medium">{count}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-gray-500 italic">No employment type data available</p>
+            )}
+          </div>
+
+          {stats?.categories?.topSkills && Object.keys(stats.categories.topSkills).length > 0 && (
+            <div className="bg-white rounded-xl py-4 px-6 shadow-sm space-y-2">
+              <h3 className="text-lg font-semibold text-gray-900">Top Skills</h3>
+              <div className="space-y-2 max-h-48 overflow-y-auto">
+                {Object.entries(stats.categories.topSkills).slice(0, 8).map(([skill, count]) => (
+                  <div key={skill} className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">{skill}</span>
+                    <span className="font-medium text-gray-900">{count}</span>
+                  </div>
                 ))}
-                {!stats?.availableYears?.includes(new Date().getFullYear()) && (
-                  <button
-                    onClick={() => setSelectedYear(new Date().getFullYear())}
-                    className={`px-4 py-2 text-sm font-medium rounded-lg transition ${
-                      selectedYear === new Date().getFullYear()
-                        ? "text-purple-600 bg-purple-50"
-                        : "text-gray-600 hover:bg-gray-50"
-                    }`}
-                  >
-                    {new Date().getFullYear()}
-                  </button>
-                )}
               </div>
             </div>
-
-            <div className="flex gap-4 border-b">
-              {[
-                { key: "Overview", label: t("company.dashboard.overview") },
-                { key: "Jobs Posted", label: t("company.dashboard.jobsposted") || "Jobs Posted" },
-                { key: "Applications", label: t("company.dashboard.applications") || "Applications" },
-              ].map((tab) => (
-                <button
-                  key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`pb-3 text-sm font-medium transition ${
-                    activeTab === tab.key
-                      ? "text-purple-600 border-b-2 border-purple-600"
-                      : "text-gray-500 hover:text-gray-700"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="day" tick={{ fill: "#6b7280", fontSize: 12 }} />
-                <YAxis tick={{ fill: "#6b7280", fontSize: 12 }} />
-                <Tooltip />
-                {(activeTab === "Overview" || activeTab === "Jobs Posted") && (
-                  <Bar dataKey="jobPosted" fill="#60a5fa" radius={[4, 4, 0, 0]} name="Jobs Posted" />
-                )}
-                {(activeTab === "Overview" || activeTab === "Applications") && (
-                  <Bar dataKey="jobApplied" fill="#10b981" radius={[4, 4, 0, 0]} name="Applications" />
-                )}
-              </BarChart>
-            </ResponsiveContainer>
-
-            <div className="flex gap-6 justify-center">
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 bg-blue-400 rounded"></div>
-                <span className="text-sm text-gray-600">{t("company.dashboard.jobsposted") || "Jobs Posted"}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 bg-emerald-500 rounded"></div>
-                <span className="text-sm text-gray-600">{t("company.dashboard.applications") || "Applications"}</span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="p-4 border border-gray-200 rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="p-2 bg-blue-50 rounded-lg">
-                    <Eye className="w-5 h-5 text-blue-500" />
-                  </div>
-                  <span className="text-sm text-gray-600">{t("company.dashboard.jobOpen") || "Total Jobs"}</span>
-                </div>
-                <div className="text-3xl font-bold text-gray-900">{overview.totalJobs || 0}</div>
-                <div className="flex items-center gap-1 mt-1">
-                  <span className="text-sm text-gray-600">
-                    {t("company.dashboard.activeJobs")}: {overview.activeJobs || 0}
-                  </span>
-                </div>
-              </div>
-              <div className="p-4 border border-gray-200 rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="p-2 bg-emerald-50 rounded-lg">
-                    <FileCheck className="w-5 h-5 text-emerald-500" />
-                  </div>
-                  <span className="text-sm text-gray-600">{t("company.dashboard.applications") || "Applications"}</span>
-                </div>
-                <div className="text-3xl font-bold text-gray-900">{overview.totalApplications || 0}</div>
-                <div className="flex items-center gap-1 mt-1">
-                  <span className="text-sm text-gray-600">
-                    {t("company.dashboard.successRate")}: {overview.successfulApplications || 0}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column - Stats */}
-          <div>
-            <div className="sticky top-4 space-y-6">
-              <div className="bg-white rounded-xl py-4 px-6 shadow-sm space-y-2">
-                <h3 className="text-lg font-semibold text-gray-900">{t("company.dashboard.jobOpen")}</h3>
-                <div className="text-4xl font-bold text-gray-900">{overview.activeJobs || 0}</div>
-                <div className="text-sm text-gray-500">{t("company.dashboard.jobsOpened")}</div>
-              </div>
-
-              <div className="bg-white rounded-xl py-4 px-6 shadow-sm space-y-2">
-                <h3 className="text-lg font-semibold text-gray-900">{t("company.dashboard.applicantsSummary")}</h3>
-                <div className="text-4xl font-bold text-gray-900">{overview.totalApplications || 0}</div>
-                <div className="text-sm text-gray-500">{t("company.dashboard.applicants")}</div>
-
-                {Object.keys(employmentTypes).length > 0 ? (
-                  <>
-                    <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                      <div className="h-full flex">
-                        {Object.entries(employmentTypes).map(([_, count], index) => {
-                          const colors = [
-                            "bg-purple-600",
-                            "bg-emerald-400",
-                            "bg-cyan-400",
-                            "bg-blue-400",
-                            "bg-red-500",
-                          ];
-                          const total = Object.values(employmentTypes).reduce((a, b) => a + b, 0);
-                          const percentage = total > 0 ? (count / total) * 100 : 0;
-                          return (
-                            <div
-                              key={index}
-                              className={colors[index % colors.length]}
-                              style={{ width: `${percentage}%` }}
-                            ></div>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      {Object.entries(employmentTypes).map(([type, count], index) => {
-                        const colors = [
-                          { bg: "bg-purple-600", text: "text-purple-600" },
-                          { bg: "bg-emerald-400", text: "text-emerald-400" },
-                          { bg: "bg-cyan-400", text: "text-cyan-400" },
-                          { bg: "bg-blue-400", text: "text-blue-400" },
-                          { bg: "bg-red-500", text: "text-red-500" },
-                        ];
-                        const color = colors[index % colors.length];
-
-                        return (
-                          <div key={type} className="flex items-center justify-between text-sm">
-                            <div className="flex items-center gap-2">
-                              <div className={`w-3 h-3 ${color.bg} rounded`}></div>
-                              <span className="text-gray-600">{type || "Unknown"}</span>
-                            </div>
-                            <span className="font-medium">{count}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-sm text-gray-500 italic">No employment type data available</p>
-                )}
-              </div>
-
-              {stats?.categories?.topSkills && Object.keys(stats.categories.topSkills).length > 0 && (
-                <div className="bg-white rounded-xl py-4 px-6 shadow-sm space-y-2">
-                  <h3 className="text-lg font-semibold text-gray-900">Top Skills</h3>
-                  <div className="space-y-2 max-h-48 overflow-y-auto">
-                    {Object.entries(stats.categories.topSkills).slice(0, 8).map(([skill, count]) => (
-                      <div key={skill} className="flex items-center justify-between text-sm">
-                        <span className="text-gray-600">{skill}</span>
-                        <span className="font-medium text-gray-900">{count}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Job Updates Section */}

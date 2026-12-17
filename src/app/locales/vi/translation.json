@@ -60,7 +60,16 @@
     "enter_recover_code": "Nhập mã khôi phục",
     "resend_code": "Gửi lại mã",
     "resend": "Gửi lại",
-    "change_password": "Đổi mật khẩu"
+    "change_password": "Đổi mật khẩu",
+    "google": {
+      "or": "hoặc",
+      "hint": "Dành cho sinh viên có email @{{domain}}. Tài khoản được tạo tự động ở lần đăng nhập đầu tiên.",
+      "signingIn": "Đang đăng nhập...",
+      "reasons": {
+        "domain_not_allowed": "Chỉ chấp nhận tài khoản Google có email @{{domain}}. Vui lòng chọn đúng tài khoản trường.",
+        "oauth_failed": "Không thể đăng nhập bằng Google. Vui lòng thử lại."
+      }
+    }
   },
   "userActivities": {
     "title": "Hoạt động của bạn"
@@ -324,7 +333,44 @@
       "viewAll": "Xem tất cả",
       "applied": "Đã ứng tuyển {{count}}",
       "of": "trên",
-      "capacity": "chỉ tiêu"
+      "capacity": "chỉ tiêu",
+      "analytics": {
+        "title": "Thống kê tuyển dụng",
+        "subtitle": "Ứng tuyển, tuyển dụng và lời mời trong khoảng thời gian đã chọn, so với khoảng trước đó.",
+        "loadFailed": "Không tải được thống kê tuyển dụng.",
+        "exportFailed": "Không xuất được file CSV.",
+        "presets": {
+          "7d": "7 ngày",
+          "30d": "30 ngày",
+          "90d": "90 ngày",
+          "1y": "1 năm",
+          "all": "Tất cả"
+        },
+        "vsPrevious": "{{percent}}% so với kỳ trước",
+        "noComparison": "Không có kỳ trước để so sánh",
+        "hours": "{{count}} giờ",
+        "days": "{{count}} ngày",
+        "applications": "Ứng tuyển",
+        "hiredOrOffered": "Tuyển / đề nghị",
+        "conversion": "Tỷ lệ tuyển",
+        "avgReview": "Thời gian xét duyệt TB",
+        "avgTimeToHire": "Thời gian tuyển TB",
+        "byStatus": "Hồ sơ theo giai đoạn hiện tại",
+        "byStatusHint": "Mỗi hồ sơ nộp trong kỳ này đang ở giai đoạn nào.",
+        "invitations": "Lời mời ứng tuyển",
+        "invitationsSent": "Đã gửi",
+        "acceptanceRate": "Tỷ lệ chấp nhận",
+        "timeline": "Hoạt động theo thời gian",
+        "series": {
+          "applications": "Ứng tuyển",
+          "hired": "Tuyển / đề nghị",
+          "invitations": "Lời mời đã gửi"
+        },
+        "topJobs": "Xếp hạng tin theo số ứng tuyển",
+        "job": "Công việc",
+        "invitationsColumn": "Lời mời chấp nhận / đã gửi",
+        "noData": "Chưa có dữ liệu trong khoảng thời gian này"
+      }
     },
     "branches": {
       "title": "Chi nhánh công ty",
@@ -374,8 +420,56 @@
     "dashboard": "Dashboard",
     "profile": "Hồ sơ",
     "myJobs": "Việc làm của tôi",
+    "invitations": "Lời mời ứng tuyển",
     "notifications": "Thông báo",
     "settings": "Cài đặt"
+  },
+  "invitations": {
+    "title": "Lời mời ứng tuyển",
+    "subtitle": "Nhà tuyển dụng thấy hồ sơ của bạn phù hợp và mời bạn ứng tuyển.",
+    "all": "Tất cả",
+    "status": {
+      "pending": "Chờ phản hồi",
+      "accepted": "Đã chấp nhận",
+      "declined": "Đã từ chối",
+      "cancelled": "Đã bị thu hồi"
+    },
+    "sentOn": "Gửi ngày {{date}}",
+    "jobDeadline": "hạn nộp {{date}}",
+    "acceptAndApply": "Chấp nhận & ứng tuyển",
+    "decline": "Từ chối",
+    "cancel": "Hủy",
+    "viewJob": "Xem công việc",
+    "accepted": "Đã chấp nhận lời mời. Bạn có thể ứng tuyển ngay.",
+    "declined": "Đã từ chối lời mời.",
+    "respondFailed": "Không thể cập nhật lời mời",
+    "declineTitle": "Từ chối lời mời này?",
+    "declineConfirm": "Nhà tuyển dụng sẽ thấy bạn đã từ chối lời mời cho vị trí \"{{job}}\".",
+    "empty": "Bạn chưa có lời mời nào. Hãy hoàn thiện hồ sơ để nhà tuyển dụng tìm thấy bạn.",
+    "exploreJobs": "Khám phá việc làm",
+    "loadFailed": "Không tải được danh sách lời mời.",
+    "retry": "Thử lại",
+    "company": {
+      "tab": "Ứng viên phù hợp",
+      "subtitle": "Sinh viên có hồ sơ phù hợp với công việc này, xếp theo mức độ phù hợp. Chỉ hiện sinh viên đang tìm cơ hội.",
+      "match": "Phù hợp {{percent}}%",
+      "invite": "Mời ứng tuyển",
+      "invited": "Đã mời",
+      "inviteTitle": "Mời {{name}} ứng tuyển",
+      "messageLabel": "Lời nhắn cho sinh viên (không bắt buộc)",
+      "defaultMessage": "Chào {{name}}, hồ sơ của bạn rất phù hợp với vị trí \"{{job}}\" của chúng tôi. Rất mong nhận được hồ sơ ứng tuyển của bạn!",
+      "send": "Gửi lời mời",
+      "sent": "Đã gửi lời mời",
+      "sendFailed": "Không gửi được lời mời",
+      "cancelInvite": "Thu hồi",
+      "cancelConfirm": "Thu hồi lời mời này?",
+      "cancelled": "Đã thu hồi lời mời",
+      "cancelFailed": "Không thu hồi được lời mời",
+      "declinedBefore": "Đã từ chối lời mời trước",
+      "empty": "Chưa tìm thấy sinh viên phù hợp với công việc này.",
+      "loadFailed": "Không tải được danh sách ứng viên phù hợp.",
+      "noSkills": "Chưa có kỹ năng"
+    }
   },
   "modals": {
     "education": {
@@ -694,6 +788,13 @@
     "filter": "Lọc",
     "pipelineView": "Xem pipeline",
     "tableView": "Xem bảng",
+    "pipeline": {
+      "hint": "Kéo thẻ sang cột khác để đổi giai đoạn. Bấm vào thẻ để mở hồ sơ.",
+      "emptyColumn": "Chưa có ứng viên",
+      "moveNotAllowed": "Không thể chuyển ứng viên này",
+      "moveNotAllowedDesc": "Hồ sơ không thể chuyển từ \"{{from}}\" sang \"{{to}}\".",
+      "truncated": "Đang hiển thị {{shown}} trên tổng số {{total}} hồ sơ. Dùng chế độ bảng để xem phần còn lại."
+    },
     "table": {
       "fullName": "Họ và tên",
       "score": "Điểm số",
