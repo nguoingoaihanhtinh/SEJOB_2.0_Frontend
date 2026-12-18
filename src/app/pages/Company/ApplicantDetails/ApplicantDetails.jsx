@@ -10,6 +10,7 @@ import { LoadingOutlined } from '@ant-design/icons';
 import Sidebar from "./partials/Sidebar";
 import { HiringTab, InterviewScheduleTab, ProfileTab, ResumeTab, PrintableResume, ReviewTab } from "../../../components/manage/studentInfo";
 import AIScoreTab from "./partials/AIScoreTab";
+import NotesTagsTab from "./partials/NotesTagsTab";
 import { useRef } from "react";
 import printJS from "print-js";
 import { useReactToPrint } from "react-to-print";
@@ -185,6 +186,13 @@ export default function ApplicantDetails() {
                 >
                   Review Intern
                 </button>
+                <button
+                  onClick={() => setActiveTab("notes")}
+                  className={`py-4 cursor-pointer font-medium transition-all ${activeTab === "notes" ? "text-blue-600" : "text-gray-600 hover:text-gray-900"}`}
+                >
+                  {t("notesTags.tab")}
+                  {application?.notes_count > 0 ? ` (${application.notes_count})` : ""}
+                </button>
               </div>
             </div>
 
@@ -210,6 +218,10 @@ export default function ApplicantDetails() {
 
               {activeTab === "review" && (
                 <ReviewTab application={application} />
+              )}
+
+              {activeTab === "notes" && (
+                <NotesTagsTab application={application} />
               )}
             </div>
           </div>

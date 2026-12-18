@@ -9,6 +9,7 @@ import {
   Settings,
   HelpCircle,
   LogOut,
+  Send,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage, Badge, Button } from "../ui";
 import { Box } from "@mui/material";
@@ -31,6 +32,7 @@ export default function CompanySidebar() {
     { name: t("company.sidebar.profile"), icon: Building2, badge: null, path: "/company" },
     { name: t("company.sidebar.branches"), icon: Building2, badge: null, path: "/branches" },
     { name: t("company.sidebar.all_applicants"), icon: Users, badge: null, path: "/applicants" },
+    { name: t("company.sidebar.invitations"), icon: Send, badge: null, path: "/invitations" },
     { name: t("company.sidebar.job_listing"), icon: FileText, badge: null, path: "/job-listing" },
     // { name: t("company.sidebar.mySchedule"), icon: Calendar, badge: null },
   ];

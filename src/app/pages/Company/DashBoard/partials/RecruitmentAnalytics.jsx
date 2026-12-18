@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "react-redux";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Segmented, Spin, Table, notification } from "antd";
+import { DatePicker, Segmented, Select, Spin, Table, notification } from "antd";
 import { ArrowDownRight, ArrowUpRight, Download, Minus } from "lucide-react";
 import { exportRecruitmentStatsCsv, getRecruitmentStats } from "@/modules/services/recruitmentStatsService";
+import useCompanyJobOptions from "@/hooks/useCompanyJobOptions";
 
 // Validated categorical palette, slots 1-3 in fixed order (see the dataviz reference palette).
 const SERIES = [
@@ -135,11 +136,25 @@ export default function RecruitmentAnalytics({ companyId }) {
   const dispatch = useDispatch();
   const { data, status, error } = useSelector((state) => state.recruitmentStats);
   const [preset, setPreset] = useState("30d");
+  // Custom date range [dayjs, dayjs]; when set it replaces the preset.
+  const [range, setRange] = useState(null);
+  const [jobId, setJobId] = useState(null);
   const [exporting, setExporting] = useState(false);
+  const jobOptions = useCompanyJobOptions();
+
+  const filters = useMemo(
+    () => ({
+      preset: range ? undefined : preset,
+      from: range ? range[0].format("YYYY-MM-DD") : undefined,
+      to: range ? range[1].format("YYYY-MM-DD") : undefined,
+      jobId: jobId || undefined,
+    }),
+    [preset, range, jobId],
+  );
 
   useEffect(() => {
-    if (companyId) dispatch(getRecruitmentStats({ companyId, preset }));
-  }, [dispatch, companyId, preset]);
+    if (companyId) dispatch(getRecruitmentStats({ companyId, ...filters }));
+  }, [dispatch, companyId, filters]);
 
   const timeline = useMemo(() => {
     if (!data?.timeline) return [];
@@ -156,7 +171,7 @@ export default function RecruitmentAnalytics({ companyId }) {
   const handleExport = async () => {
     setExporting(true);
     try {
-      await exportRecruitmentStatsCsv({ companyId, preset });
+      await exportRecruitmentStatsCsv({ companyId, ...filters });
     } catch {
       notification.error({ message: t("company.dashboard.analytics.exportFailed"), placement: "topRight" });
     } finally {
@@ -197,10 +212,31 @@ export default function RecruitmentAnalytics({ companyId }) {
           <p className="text-sm text-gray-500">{t("company.dashboard.analytics.subtitle")}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <Select
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            value={jobId}
+            onChange={(v) => setJobId(v ?? null)}
+            options={jobOptions}
+            placeholder={t("company.dashboard.analytics.allJobs")}
+            className="min-w-48"
+          />
           <Segmented
-            value={preset}
-            onChange={setPreset}
+            value={range ? null : preset}
+            onChange={(value) => {
+              setRange(null);
+              setPreset(value);
+            }}
             options={PRESETS.map((p) => ({ value: p, label: t(`company.dashboard.analytics.presets.${p}`) }))}
+          />
+          <DatePicker.RangePicker
+            value={range}
+            onChange={(value) => setRange(value && value[0] && value[1] ? value : null)}
+            disabledDate={(d) => d && d.isAfter(new Date(), "day")}
+            allowClear
+            format="DD/MM/YYYY"
+            placeholder={[t("company.dashboard.analytics.from"), t("company.dashboard.analytics.to")]}
           />
           <button
             onClick={handleExport}

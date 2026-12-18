@@ -84,6 +84,8 @@ const initialState = {
   myPagination: null,
   myStatus: "idle",
   companyInvitations: [],
+  companyPagination: null,
+  companyStatus: "idle",
   sendStatus: "idle",
   respondingId: null,
   error: null,
@@ -120,8 +122,17 @@ const invitationSlice = createSlice({
         state.respondingId = null;
         state.error = action.payload;
       })
+      .addCase(getCompanyInvitations.pending, (state) => {
+        state.companyStatus = "loading";
+      })
       .addCase(getCompanyInvitations.fulfilled, (state, action) => {
+        state.companyStatus = "succeeded";
         state.companyInvitations = action.payload.data || [];
+        state.companyPagination = action.payload.pagination || null;
+      })
+      .addCase(getCompanyInvitations.rejected, (state, action) => {
+        state.companyStatus = "failed";
+        state.error = action.payload;
       })
       .addCase(createInvitation.pending, (state) => {
         state.sendStatus = "loading";

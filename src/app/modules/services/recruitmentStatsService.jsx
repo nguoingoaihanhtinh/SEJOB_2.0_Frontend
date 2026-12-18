@@ -15,9 +15,13 @@ import api from "../AxiosInstance";
 //         jobPerformance: [{ jobId, title, status, quantity, applicationsCount, shortlistedCount, interviewCount,
 //                            hiredOrOfferedCount, conversionRate, invitationsSent, invitationsAccepted }] }
 
-const toQuery = ({ preset, groupBy, jobId }) => {
+// A custom range (from/to as YYYY-MM-DD) takes precedence over the preset, as in the BE.
+const toQuery = ({ preset, groupBy, jobId, from, to }) => {
   const params = {};
-  if (preset) params.preset = preset;
+  if (from && to) {
+    params.from = from;
+    params.to = to;
+  } else if (preset) params.preset = preset;
   if (groupBy) params.group_by = groupBy;
   if (jobId) params.job_id = jobId;
   return params;

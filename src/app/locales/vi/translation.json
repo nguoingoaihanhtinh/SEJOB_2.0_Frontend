@@ -252,6 +252,7 @@
       "branches": "Chi nhánh công ty",
       "all_applicants": "Tất cả ứng viên",
       "job_listing": "Danh sách công việc",
+      "invitations": "Lời mời đã gửi",
       "settings": "Cài đặt",
       "help_center": "Trung tâm trợ giúp",
       "logout": "Đăng xuất"
@@ -358,6 +359,9 @@
         "avgReview": "Thời gian xét duyệt TB",
         "avgTimeToHire": "Thời gian tuyển TB",
         "views": "Lượt xem tin",
+        "allJobs": "Tất cả công việc",
+        "from": "Từ ngày",
+        "to": "Đến ngày",
         "viewToApply": "Tỷ lệ xem → ứng tuyển",
         "funnel": "Phễu tuyển dụng",
         "funnelHint": "Số hồ sơ đã từng đạt tới mỗi giai đoạn; % là tỷ lệ so với giai đoạn ngay trước.",
@@ -458,6 +462,16 @@
     "goToProfile": "Đến trang hồ sơ",
     "loadFailed": "Không tải được danh sách lời mời.",
     "retry": "Thử lại",
+    "companyPage": {
+      "title": "Lời mời đã gửi",
+      "subtitle": "Tất cả lời mời công ty đã gửi và phản hồi của sinh viên.",
+      "student": "Sinh viên",
+      "job": "Công việc",
+      "status": "Trạng thái",
+      "sent": "Ngày gửi",
+      "responded": "Ngày phản hồi",
+      "empty": "Chưa có lời mời nào. Hãy mời sinh viên từ tab Ứng viên phù hợp của mỗi công việc."
+    },
     "company": {
       "tab": "Ứng viên phù hợp",
       "subtitle": "Sinh viên có hồ sơ phù hợp với công việc này, xếp theo mức độ phù hợp. Chỉ hiện sinh viên đang tìm cơ hội.",
@@ -791,10 +805,37 @@
     },
     "deleteConfirm": "Bạn có chắc chắn muốn xóa chi nhánh này không?"
   },
+  "notesTags": {
+    "tab": "Ghi chú & tag",
+    "privateHint": "Chỉ công ty bạn thấy các ghi chú và tag này. Sinh viên không bao giờ thấy.",
+    "tags": "Tag",
+    "tagsPlaceholder": "Thêm tag, ví dụ: react tốt, gọi lại",
+    "tagsHint": "Tối đa 10 tag. Nhấn Enter hoặc dấu phẩy để thêm. Tự động lưu.",
+    "tagsFailed": "Không lưu được tag",
+    "notes": "Ghi chú",
+    "notePlaceholder": "Viết ghi chú cho nhóm tuyển dụng...",
+    "addNote": "Thêm ghi chú",
+    "noNotes": "Chưa có ghi chú nào.",
+    "delete": "Xóa",
+    "deleteConfirm": "Xóa ghi chú này?",
+    "loadFailed": "Không tải được ghi chú",
+    "addFailed": "Không thêm được ghi chú",
+    "deleteFailed": "Không xóa được ghi chú"
+  },
   "applicantList": {
     "title": "Tổng số ứng viên",
     "searchPlaceholder": "Tìm kiếm ứng viên",
     "filter": "Lọc",
+    "filters": {
+      "job": "Công việc",
+      "allJobs": "Tất cả công việc",
+      "tag": "Tag",
+      "anyTag": "Mọi tag",
+      "noTags": "Chưa có tag nào",
+      "stage": "Giai đoạn",
+      "anyStage": "Mọi giai đoạn",
+      "reset": "Xóa bộ lọc"
+    },
     "pipelineView": "Xem pipeline",
     "tableView": "Xem bảng",
     "pipeline": {

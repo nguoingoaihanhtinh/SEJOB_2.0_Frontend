@@ -76,6 +76,47 @@ export const updateCompanyApplication = createAsyncThunk(
     }
 );
 
+const cleanParams = (params) =>
+    Object.fromEntries(
+        Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== "")
+    );
+
+// Every application matching the filters, page by page (Kanban shows all of them, up to `max`).
+// params: { job_id?, statuses?, keyword?, tag? }
+export const getAllCompanyApplications = createAsyncThunk(
+    "applications/getAllCompanyApplications",
+    async ({ max = 600, ...params } = {}, { rejectWithValue }) => {
+        try {
+            const limit = 200;
+            const all = [];
+            let total = 0;
+            for (let page = 1; all.length < max; page += 1) {
+                const response = await api.get(`${companyApiBaseUrl}/list`, {
+                    params: cleanParams({ ...params, page, limit }),
+                });
+                const batch = response.data?.data || [];
+                total = response.data?.pagination?.total ?? batch.length;
+                all.push(...batch);
+                if (batch.length < limit || all.length >= total) break;
+            }
+            return { data: all.slice(0, max), pagination: { page: 1, limit: max, total } };
+        } catch (error) {
+            return rejectWithValue(error.response?.data?.message || "Something went wrong");
+        }
+    }
+);
+
+// Internal notes and tags on an application (employer only; never shown to the student).
+export const applicationNotesApi = {
+    list: async (applicationId) => (await api.get(`${companyApiBaseUrl}/${applicationId}/notes`)).data.data || [],
+    create: async (applicationId, content) =>
+        (await api.post(`${companyApiBaseUrl}/${applicationId}/notes`, { content })).data.data,
+    remove: async (applicationId, noteId) => api.delete(`${companyApiBaseUrl}/${applicationId}/notes/${noteId}`),
+    setTags: async (applicationId, tags) =>
+        (await api.put(`${companyApiBaseUrl}/${applicationId}/tags`, { tags })).data.data?.tags || [],
+    companyTags: async () => (await api.get(`${companyApiBaseUrl}/tags`)).data.data || [],
+};
+
 // Move several applications of my company to one status (Kanban multi-select).
 // BE: PATCH /api/applications/company/bulk-status -> { data: { status, updated: number[], failed: [{ id, reason }] } }
 export const bulkUpdateCompanyApplications = createAsyncThunk(
@@ -285,6 +326,10 @@ const applicationsSlice = createSlice({
                     state.applications[index] = { ...state.applications[index], ...action.payload.data };
                 }
                 state.application = action.payload.data;
+            })
+            .addCase(getAllCompanyApplications.fulfilled, (state, action) => {
+                state.applications = action.payload.data || [];
+                state.pagination = action.payload.pagination || null;
             })
             // No "loading" status here: the board stays on screen while the change is saved.
             .addCase(bulkUpdateCompanyApplications.fulfilled, (state, action) => {

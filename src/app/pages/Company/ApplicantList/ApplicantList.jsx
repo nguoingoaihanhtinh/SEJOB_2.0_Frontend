@@ -1,11 +1,16 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Search, Filter, MoreHorizontal, MoreVertical, Eye, Edit } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Spin, Table } from "antd";
+import { Popover, Select, Spin, Table, Tag } from "antd";
 import { LoadingOutlined } from "@ant-design/icons";
 import { useDispatch, useSelector } from "react-redux";
-import { getCompanyApplications } from "../../../modules/services/applicationsService";
+import {
+  applicationNotesApi,
+  getAllCompanyApplications,
+  getCompanyApplications,
+} from "../../../modules/services/applicationsService";
+import useCompanyJobOptions from "../../../hooks/useCompanyJobOptions";
 import {
   Badge,
   Button,
@@ -29,8 +34,9 @@ const stages = [
   ApplicationStatus.REJECTED,
 ];
 
-// The pipeline shows every application at once, so it loads one large page instead of the table's page.
-const PIPELINE_LIMIT = 100;
+// The pipeline shows every application at once: it loads all pages, up to this many.
+const PIPELINE_MAX = 600;
+const SEARCH_DEBOUNCE_MS = 400;
 
 const getFullName = (applicant) => applicant.full_name || applicant.student?.full_name || "";
 
@@ -58,23 +64,117 @@ export default function ApplicantsTable() {
   // which would blank the whole board on every drag.
   const [isListLoading, setIsListLoading] = useState(false);
 
-  // Refetch whenever the page, page size or view changes (the BE paginates).
-  useEffect(() => {
-    const params = view === "pipeline" ? { page: 1, limit: PIPELINE_LIMIT } : { page: currentPage, limit: pageSize };
-    setIsListLoading(true);
-    dispatch(getCompanyApplications(params)).finally(() => setIsListLoading(false));
-  }, [dispatch, view, currentPage, pageSize]);
+  // Server-side filters: name/email/phone search, job, tag, and (table view) stages.
+  const [keyword, setKeyword] = useState("");
+  const [jobFilter, setJobFilter] = useState(null);
+  const [tagFilter, setTagFilter] = useState(null);
+  const [statusFilter, setStatusFilter] = useState([]);
+  const jobOptions = useCompanyJobOptions();
+  const [tagOptions, setTagOptions] = useState([]);
 
-  // The BE has no search param, so the search filters the applications already loaded.
-  const filteredApplicants = useMemo(() => {
-    if (!applications || applications.length === 0) return [];
-    const keyword = search.trim().toLowerCase();
-    if (!keyword) return applications;
-    return applications.filter((a) => {
-      const haystack = `${getFullName(a)} ${a.email || ""}`.toLowerCase();
-      return haystack.includes(keyword);
-    });
-  }, [search, applications]);
+  useEffect(() => {
+    applicationNotesApi
+      .companyTags()
+      .then((tags) => setTagOptions(tags.map(({ tag, count }) => ({ value: tag, label: `${tag} (${count})` }))))
+      .catch(() => setTagOptions([]));
+  }, []);
+
+  // Search after the user stops typing.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setKeyword(search.trim());
+      setCurrentPage(1);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const activeFilterCount = [jobFilter, tagFilter, statusFilter.length ? 1 : null].filter(Boolean).length;
+
+  // Refetch whenever the view, paging or a filter changes.
+  useEffect(() => {
+    const filters = {
+      keyword: keyword || undefined,
+      job_id: jobFilter || undefined,
+      tag: tagFilter || undefined,
+    };
+    setIsListLoading(true);
+    const request =
+      view === "pipeline"
+        ? getAllCompanyApplications({ ...filters, max: PIPELINE_MAX })
+        : getCompanyApplications({
+            ...filters,
+            statuses: statusFilter.length ? statusFilter.join(",") : undefined,
+            page: currentPage,
+            limit: pageSize,
+          });
+    dispatch(request).finally(() => setIsListLoading(false));
+  }, [dispatch, view, currentPage, pageSize, keyword, jobFilter, tagFilter, statusFilter]);
+
+  const filteredApplicants = applications || [];
+
+  const resetFilters = () => {
+    setJobFilter(null);
+    setTagFilter(null);
+    setStatusFilter([]);
+    setCurrentPage(1);
+  };
+
+  const filterPanel = (
+    <div className="flex flex-col gap-3 w-72">
+      <div>
+        <label className="block text-xs font-medium text-gray-600 mb-1">{t("applicantList.filters.job")}</label>
+        <Select
+          allowClear
+          showSearch
+          optionFilterProp="label"
+          value={jobFilter}
+          onChange={(v) => {
+            setJobFilter(v ?? null);
+            setCurrentPage(1);
+          }}
+          options={jobOptions}
+          placeholder={t("applicantList.filters.allJobs")}
+          className="w-full"
+        />
+      </div>
+      <div>
+        <label className="block text-xs font-medium text-gray-600 mb-1">{t("applicantList.filters.tag")}</label>
+        <Select
+          allowClear
+          showSearch
+          value={tagFilter}
+          onChange={(v) => {
+            setTagFilter(v ?? null);
+            setCurrentPage(1);
+          }}
+          options={tagOptions}
+          placeholder={t("applicantList.filters.anyTag")}
+          notFoundContent={t("applicantList.filters.noTags")}
+          className="w-full"
+        />
+      </div>
+      {view === "table" && (
+        <div>
+          <label className="block text-xs font-medium text-gray-600 mb-1">{t("applicantList.filters.stage")}</label>
+          <Select
+            mode="multiple"
+            allowClear
+            value={statusFilter}
+            onChange={(v) => {
+              setStatusFilter(v);
+              setCurrentPage(1);
+            }}
+            options={Object.keys(STATUS_CONFIG).map((s) => ({ value: s, label: t(`applicantList.table.stages.${s}`) }))}
+            placeholder={t("applicantList.filters.anyStage")}
+            className="w-full"
+          />
+        </div>
+      )}
+      <button onClick={resetFilters} className="self-end text-sm text-blue-600 hover:underline cursor-pointer">
+        {t("applicantList.filters.reset")}
+      </button>
+    </div>
+  );
 
   const handleSeeApplication = (applicant) => {
     navigate(`/applicants/${applicant.id}`, { state: { status: applicant.status } });
@@ -104,7 +204,19 @@ export default function ApplicantsTable() {
             <Avatar src={applicant.avatar} sx={{ width: 40, height: 40, bgcolor: "primary.main", fontSize: "1rem" }}>
               {altName}
             </Avatar>
-            <span className="font-medium text-gray-900">{fullName || "N/A"}</span>
+            <div className="flex flex-col items-start gap-1">
+              <span className="font-medium text-gray-900">{fullName || "N/A"}</span>
+              {applicant.tags?.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {applicant.tags.slice(0, 3).map((tag) => (
+                    <Tag key={tag} className="m-0 text-xs">
+                      {tag}
+                    </Tag>
+                  ))}
+                  {applicant.tags.length > 3 && <span className="text-xs text-gray-400">+{applicant.tags.length - 3}</span>}
+                </div>
+              )}
+            </div>
           </div>
         );
       },
@@ -236,10 +348,19 @@ export default function ApplicantsTable() {
             />
           </div>
 
-          <button className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50">
-            <Filter className="w-4 h-4" />
-            {t("applicantList.filter")}
-          </button>
+          <Popover content={filterPanel} trigger="click" placement="bottomRight">
+            <button
+              className={`flex items-center gap-2 px-4 py-2 border rounded-lg bg-white hover:bg-gray-50 cursor-pointer ${
+                activeFilterCount ? "border-blue-500 text-blue-700" : "border-gray-300"
+              }`}
+            >
+              <Filter className="w-4 h-4" />
+              {t("applicantList.filter")}
+              {activeFilterCount > 0 && (
+                <span className="text-xs bg-blue-600 text-white rounded-full px-1.5">{activeFilterCount}</span>
+              )}
+            </button>
+          </Popover>
 
           <button
             onClick={() => setView("pipeline")}

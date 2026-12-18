@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Popover, PopoverTrigger, PopoverContent } from "../ui";
 import { Bell, Briefcase, UserCheck, AlertCircle, CheckCheck, ChevronRight, FileText, ClipboardList, Send, Mail, MailCheck } from "lucide-react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { notificationApi } from "../../../api";
+import { fetchConversations, openChatWindow } from "../../modules/services/chatService";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import _ from "lodash";
@@ -306,7 +307,9 @@ function LoadingState() {
 export default function NotificationSection() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const currentUser = useSelector((state) => state.auth.user);
+  const conversationsList = useSelector((state) => state.chat?.conversationsList || []);
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
@@ -354,11 +357,27 @@ export default function NotificationSection() {
     notificationApi.markAsRead({ id });
   }, []);
 
+  // Same participant logic as ChatList: the other person in the conversation.
+  const openConversation = async (conversationId) => {
+    if (!conversationId) return;
+    let conversation = conversationsList.find((c) => String(c.id) === String(conversationId));
+    if (!conversation) {
+      const fresh = await dispatch(fetchConversations()).unwrap().catch(() => []);
+      const list = Array.isArray(fresh) ? fresh : fresh?.data || [];
+      conversation = list.find((c) => String(c.id) === String(conversationId));
+    }
+    if (!conversation) return;
+    const myId = currentUser?.user_id || currentUser?.id;
+    const participantInfo = myId === conversation.student_id ? conversation.employer : conversation.student;
+    dispatch(openChatWindow({ conversation, participantInfo }));
+  };
+
   const handleNavigate = (notif) => {
     if (notif.type === NOTIFICATION_TYPE.NEW_APPLICATION && _.get(notif, 'data.application_id')) {
       navigate(`/applicants/${notif.data.application_id}`);
     } else if (notif.type === NOTIFICATION_TYPE.NEW_CHAT_MESSAGE) {
-      navigate("/chat");
+      // There is no /chat page: chat lives in the floating widget, so open that conversation's window.
+      openConversation(_.get(notif, "data.conversation_id"));
     } else if (notif.type === NOTIFICATION_TYPE.JOB_INVITATION_RECEIVED) {
       navigate("/profile/job-invitation");
     } else if (notif.type === NOTIFICATION_TYPE.JOB_INVITATION_RESPONDED && _.get(notif, "data.job_id")) {

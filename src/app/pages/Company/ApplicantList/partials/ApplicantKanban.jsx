@@ -12,7 +12,7 @@ import {
 } from "@dnd-kit/core";
 import { Avatar } from "@mui/material";
 import { Checkbox, Select, notification } from "antd";
-import { GripVertical } from "lucide-react";
+import { GripVertical, StickyNote } from "lucide-react";
 import useStageChange, { canMoveStage } from "@/hooks/useStageChange";
 
 // Same limit as PATCH /api/applications/company/bulk-status.
@@ -50,9 +50,25 @@ function CardBody({ applicant }) {
           <span className="font-medium text-gray-900 text-sm truncate">{fullName}</span>
         </div>
         <p className="text-xs text-gray-500 truncate">{applicant.job?.title || applicant.job_role || "N/A"}</p>
+        {applicant.tags?.length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-1.5">
+            {applicant.tags.slice(0, 3).map((tag) => (
+              <span key={tag} className="text-[11px] bg-gray-100 text-gray-700 rounded px-1.5 py-0.5">
+                {tag}
+              </span>
+            ))}
+            {applicant.tags.length > 3 && <span className="text-[11px] text-gray-400">+{applicant.tags.length - 3}</span>}
+          </div>
+        )}
         <div className="flex items-center justify-between mt-2 text-xs">
-          <span className="text-gray-400">
+          <span className="text-gray-400 flex items-center gap-2">
             {applicant.created_at ? new Date(applicant.created_at).toLocaleDateString("en-GB") : ""}
+            {applicant.notes_count > 0 && (
+              <span className="flex items-center gap-0.5 text-gray-500" title={`${applicant.notes_count}`}>
+                <StickyNote className="w-3 h-3" aria-hidden="true" />
+                {applicant.notes_count}
+              </span>
+            )}
           </span>
           {score !== null && score !== undefined && (
             <span className={`font-semibold ${scoreClass(score)}`}>{score}%</span>
