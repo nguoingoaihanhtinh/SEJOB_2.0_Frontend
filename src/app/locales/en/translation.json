@@ -455,7 +455,7 @@
     "decline": "Decline",
     "cancel": "Cancel",
     "viewJob": "View job",
-    "accepted": "Invitation accepted. You can apply for the job now.",
+    "accepted": "Invitation accepted. You have been automatically applied to this job.",
     "declined": "Invitation declined.",
     "respondFailed": "Could not update the invitation",
     "declineTitle": "Decline this invitation?",
