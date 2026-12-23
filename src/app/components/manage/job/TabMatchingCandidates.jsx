@@ -225,7 +225,10 @@ export default function TabMatchingCandidates({ job }) {
         centered
       >
         <label className="block text-sm font-medium text-gray-700 mb-2">{t("invitations.company.messageLabel")}</label>
-        <Input.TextArea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={1000} showCount />
+        {/* antd draws the character count absolutely below the textarea: leave room so it does not cover the footer. */}
+        <div className="pb-6">
+          <Input.TextArea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={1000} showCount />
+        </div>
       </Modal>
     </div>
   );

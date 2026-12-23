@@ -180,136 +180,139 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Recruitment analytics (period-based); replaces the old yearly bar chart */}
-        <RecruitmentAnalytics companyId={currentUser.company?.id} />
+        {/* Overview: latest jobs on the left, this year's applicant breakdowns on the right */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          <div className="lg:col-span-2">
+            {/* Job Updates Section */}
+            <div className="bg-white rounded-xl py-4 px-6 shadow-sm space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-lg font-semibold text-gray-900">{t("company.dashboard.jobUpdates")}</h3>
+                <button
+                  className="flex items-center gap-2 text-purple-600 hover:text-purple-700 font-medium text-sm"
+                  onClick={() => navigate("/job-listing")}
+                >
+                  {t("company.dashboard.viewAll")}
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
 
-        {/* Breakdowns the analytics do not cover */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl py-4 px-6 shadow-sm space-y-2">
-            <h3 className="text-lg font-semibold text-gray-900">{t("company.dashboard.applicantsSummary")}</h3>
-            <div className="text-4xl font-bold text-gray-900">{overview.totalApplications || 0}</div>
-            <div className="text-sm text-gray-500">{t("company.dashboard.applicants")}</div>
-
-            {Object.keys(employmentTypes).length > 0 ? (
-              <>
-                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full flex">
-                    {Object.entries(employmentTypes).map(([_, count], index) => {
-                      const total = Object.values(employmentTypes).reduce((a, b) => a + b, 0);
-                      const percentage = total > 0 ? (count / total) * 100 : 0;
-                      return (
-                        <div
-                          key={index}
-                          className={EMPLOYMENT_TYPE_COLORS[index % EMPLOYMENT_TYPE_COLORS.length].bg}
-                          style={{ width: `${percentage}%` }}
-                        ></div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  {Object.entries(employmentTypes).map(([type, count], index) => (
-                    <div key={type} className="flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-2">
-                        <div className={`w-3 h-3 ${EMPLOYMENT_TYPE_COLORS[index % EMPLOYMENT_TYPE_COLORS.length].bg} rounded`}></div>
-                        <span className="text-gray-600">{type || "Unknown"}</span>
+              {jobsData.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  {jobsData.map((job) => (
+                    <div key={job.id} className="border border-gray-200 rounded-xl p-5 hover:shadow-md transition">
+                      <div className="flex items-start justify-between mb-4">
+                        <div className={`w-12 h-12 ${job.color} rounded-lg flex items-center justify-center text-2xl`}>
+                          {job.icon}
+                        </div>
+                        <span className="px-3 py-1 bg-emerald-50 text-emerald-600 text-xs font-medium rounded-full">
+                          {job.type}
+                        </span>
                       </div>
-                      <span className="font-medium">{count}</span>
+
+                      <h4 className="font-semibold text-gray-900 mb-1">{job.title}</h4>
+                      <p className="text-sm text-gray-500 mb-4">
+                        {job.company} • {job.location}
+                      </p>
+
+                      <div className="flex gap-2 mb-4">
+                        {job.tags.map((tag, idx) => (
+                          <span
+                            key={idx}
+                            className={`px-3 py-1 text-xs font-medium rounded-full ${
+                              tag === "Marketing" || tag === "Business"
+                                ? "bg-orange-50 text-orange-600 border border-orange-200"
+                                : "bg-purple-50 text-purple-600 border border-purple-200"
+                            }`}
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="mb-2">
+                        <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-emerald-500 rounded-full"
+                            style={{ width: `${(job.applied / job.capacity) * 100}%` }}
+                          ></div>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-gray-500">
+                        <span className="font-medium text-gray-900">
+                          {t("company.dashboard.applied", { count: job.applied })}
+                        </span>{" "}
+                        {t("company.dashboard.of", { count: job.capacity })} {t("company.dashboard.capacity")}
+                      </p>
                     </div>
                   ))}
                 </div>
-              </>
-            ) : (
-              <p className="text-sm text-gray-500 italic">No employment type data available</p>
-            )}
-          </div>
-
-          {stats?.categories?.topSkills && Object.keys(stats.categories.topSkills).length > 0 && (
-            <div className="bg-white rounded-xl py-4 px-6 shadow-sm space-y-2">
-              <h3 className="text-lg font-semibold text-gray-900">Top Skills</h3>
-              <div className="space-y-2 max-h-48 overflow-y-auto">
-                {Object.entries(stats.categories.topSkills).slice(0, 8).map(([skill, count]) => (
-                  <div key={skill} className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">{skill}</span>
-                    <span className="font-medium text-gray-900">{count}</span>
-                  </div>
-                ))}
-              </div>
+              ) : (
+                <div className="text-center py-8 text-gray-500">
+                  <p>{t("company.dashboard.noJobs") || "No jobs posted yet"}</p>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-
-        {/* Job Updates Section */}
-        <div className="bg-white rounded-xl py-4 px-6 shadow-sm space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-lg font-semibold text-gray-900">{t("company.dashboard.jobUpdates")}</h3>
-            <button
-              className="flex items-center gap-2 text-purple-600 hover:text-purple-700 font-medium text-sm"
-              onClick={() => navigate("/job-listing")}
-            >
-              {t("company.dashboard.viewAll")}
-              <ChevronRight className="w-4 h-4" />
-            </button>
           </div>
+          <div className="flex flex-col gap-6">
+            <div className="bg-white rounded-xl py-4 px-6 shadow-sm space-y-2">
+              <h3 className="text-lg font-semibold text-gray-900">{t("company.dashboard.applicantsSummary")}</h3>
+              <div className="text-4xl font-bold text-gray-900">{overview.totalApplications || 0}</div>
+              <div className="text-sm text-gray-500">{t("company.dashboard.applicants")}</div>
 
-          {jobsData.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {jobsData.map((job) => (
-                <div key={job.id} className="border border-gray-200 rounded-xl p-5 hover:shadow-md transition">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className={`w-12 h-12 ${job.color} rounded-lg flex items-center justify-center text-2xl`}>
-                      {job.icon}
+              {Object.keys(employmentTypes).length > 0 ? (
+                <>
+                  <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div className="h-full flex">
+                      {Object.entries(employmentTypes).map(([_, count], index) => {
+                        const total = Object.values(employmentTypes).reduce((a, b) => a + b, 0);
+                        const percentage = total > 0 ? (count / total) * 100 : 0;
+                        return (
+                          <div
+                            key={index}
+                            className={EMPLOYMENT_TYPE_COLORS[index % EMPLOYMENT_TYPE_COLORS.length].bg}
+                            style={{ width: `${percentage}%` }}
+                          ></div>
+                        );
+                      })}
                     </div>
-                    <span className="px-3 py-1 bg-emerald-50 text-emerald-600 text-xs font-medium rounded-full">
-                      {job.type}
-                    </span>
                   </div>
 
-                  <h4 className="font-semibold text-gray-900 mb-1">{job.title}</h4>
-                  <p className="text-sm text-gray-500 mb-4">
-                    {job.company} • {job.location}
-                  </p>
-
-                  <div className="flex gap-2 mb-4">
-                    {job.tags.map((tag, idx) => (
-                      <span
-                        key={idx}
-                        className={`px-3 py-1 text-xs font-medium rounded-full ${
-                          tag === "Marketing" || tag === "Business"
-                            ? "bg-orange-50 text-orange-600 border border-orange-200"
-                            : "bg-purple-50 text-purple-600 border border-purple-200"
-                        }`}
-                      >
-                        {tag}
-                      </span>
+                  <div className="space-y-2">
+                    {Object.entries(employmentTypes).map(([type, count], index) => (
+                      <div key={type} className="flex items-center justify-between text-sm">
+                        <div className="flex items-center gap-2">
+                          <div className={`w-3 h-3 ${EMPLOYMENT_TYPE_COLORS[index % EMPLOYMENT_TYPE_COLORS.length].bg} rounded`}></div>
+                          <span className="text-gray-600">{type || "Unknown"}</span>
+                        </div>
+                        <span className="font-medium">{count}</span>
+                      </div>
                     ))}
                   </div>
+                </>
+              ) : (
+                <p className="text-sm text-gray-500 italic">No employment type data available</p>
+              )}
+            </div>
 
-                  <div className="mb-2">
-                    <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-emerald-500 rounded-full"
-                        style={{ width: `${(job.applied / job.capacity) * 100}%` }}
-                      ></div>
+            {stats?.categories?.topSkills && Object.keys(stats.categories.topSkills).length > 0 && (
+              <div className="bg-white rounded-xl py-4 px-6 shadow-sm space-y-2">
+                <h3 className="text-lg font-semibold text-gray-900">Top Skills</h3>
+                <div className="space-y-2 max-h-48 overflow-y-auto">
+                  {Object.entries(stats.categories.topSkills).slice(0, 8).map(([skill, count]) => (
+                    <div key={skill} className="flex items-center justify-between text-sm">
+                      <span className="text-gray-600">{skill}</span>
+                      <span className="font-medium text-gray-900">{count}</span>
                     </div>
-                  </div>
-
-                  <p className="text-xs text-gray-500">
-                    <span className="font-medium text-gray-900">
-                      {t("company.dashboard.applied", { count: job.applied })}
-                    </span>{" "}
-                    {t("company.dashboard.of", { count: job.capacity })} {t("company.dashboard.capacity")}
-                  </p>
+                  ))}
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-8 text-gray-500">
-              <p>{t("company.dashboard.noJobs") || "No jobs posted yet"}</p>
-            </div>
-          )}
+              </div>
+            )}
+          </div>
         </div>
+
+        {/* Detailed, period-based recruitment analytics (its own filters) */}
+        <RecruitmentAnalytics companyId={currentUser.company?.id} />
       </div>
     </div>
   );

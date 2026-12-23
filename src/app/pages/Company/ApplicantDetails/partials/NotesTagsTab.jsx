@@ -120,14 +120,17 @@ export default function NotesTagsTab({ application }) {
 
       <section>
         <h4 className="font-semibold text-gray-900 mb-2">{t("notesTags.notes")}</h4>
-        <Input.TextArea
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          rows={3}
-          maxLength={MAX_NOTE}
-          showCount
-          placeholder={t("notesTags.notePlaceholder")}
-        />
+        {/* Room for antd's character count, which sits absolutely below the textarea. */}
+        <div className="pb-6">
+          <Input.TextArea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={3}
+            maxLength={MAX_NOTE}
+            showCount
+            placeholder={t("notesTags.notePlaceholder")}
+          />
+        </div>
         <div className="flex justify-end mt-2">
           <button
             onClick={addNote}

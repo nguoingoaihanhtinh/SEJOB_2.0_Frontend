@@ -7,24 +7,32 @@ import { getMe } from "@/modules/services/authService";
 import { GOOGLE_CLIENT_ID, SCHOOL_EMAIL_DOMAIN } from "src/settings/localVar";
 
 const GSI_SRC = "https://accounts.google.com/gsi/client";
+const GSI_SCRIPT_ID = "google-gsi-client";
 let gsiPromise = null;
+let gsiLoadedLocale = null;
 
-// Loads Google Identity Services once per page.
-const loadGsi = () => {
-  if (window.google?.accounts?.id) return Promise.resolve();
-  if (!gsiPromise) {
-    gsiPromise = new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      script.src = GSI_SRC;
-      script.async = true;
-      script.onload = resolve;
-      script.onerror = () => {
-        gsiPromise = null;
-        reject(new Error("Could not load Google sign-in"));
-      };
-      document.head.appendChild(script);
-    });
-  }
+// Loads Google Identity Services in the given language. Google takes the button language from the script's
+// `hl` parameter (renderButton's `locale` alone is often ignored), so a language change reloads the script.
+const loadGsi = (locale) => {
+  if (gsiLoadedLocale === locale && window.google?.accounts?.id) return Promise.resolve();
+  if (gsiPromise && gsiLoadedLocale === locale) return gsiPromise;
+
+  document.getElementById(GSI_SCRIPT_ID)?.remove();
+  if (window.google?.accounts) delete window.google.accounts;
+  gsiLoadedLocale = locale;
+  gsiPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.id = GSI_SCRIPT_ID;
+    script.src = `${GSI_SRC}?hl=${encodeURIComponent(locale)}`;
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => {
+      gsiPromise = null;
+      gsiLoadedLocale = null;
+      reject(new Error("Could not load Google sign-in"));
+    };
+    document.head.appendChild(script);
+  });
   return gsiPromise;
 };
 
@@ -50,6 +58,8 @@ export default function SchoolGoogleButton({ className = "" }) {
   const buttonRef = useRef(null);
   const [error, setError] = useState("");
   const [signingIn, setSigningIn] = useState(false);
+  // Same language as the page (i18next may report "vi-VN", "en-US"...).
+  const gsiLocale = i18n.language?.toLowerCase().startsWith("vi") ? "vi" : "en";
 
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
@@ -74,9 +84,10 @@ export default function SchoolGoogleButton({ className = "" }) {
       }
     };
 
-    loadGsi()
+    loadGsi(gsiLocale)
       .then(() => {
         if (cancelled || !buttonRef.current) return;
+        buttonRef.current.replaceChildren(); // drop a button drawn in the previous language
         window.google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
           callback: handleCredential,
@@ -89,7 +100,7 @@ export default function SchoolGoogleButton({ className = "" }) {
           text: "signin_with",
           shape: "pill",
           width: 320,
-          locale: i18n.language?.startsWith("vi") ? "vi" : "en",
+          locale: gsiLocale,
         });
       })
       .catch(() => !cancelled && setError(t("auth.google.reasons.oauth_failed")));
@@ -97,7 +108,7 @@ export default function SchoolGoogleButton({ className = "" }) {
     return () => {
       cancelled = true;
     };
-  }, [dispatch, t, i18n.language]);
+  }, [dispatch, t, gsiLocale]);
 
   // Hidden until the Google client id is configured (VITE_GOOGLE_CLIENT_ID).
   if (!GOOGLE_CLIENT_ID) return null;
@@ -110,7 +121,8 @@ export default function SchoolGoogleButton({ className = "" }) {
         <span className="flex-1 h-px bg-gray-200" />
       </div>
       {/* Keep the Google button mounted (it is rendered once); just hide it while signing in. */}
-      <div ref={buttonRef} className={`min-h-11 ${signingIn ? "hidden" : ""}`} />
+      {/* key: a language change gives Google a fresh container to draw the button in. */}
+      <div key={gsiLocale} ref={buttonRef} className={`min-h-11 ${signingIn ? "hidden" : ""}`} />
       {signingIn && (
         <p className="flex items-center gap-2 text-gray-600 h-11">
           <Loader2 className="w-5 h-5 animate-spin" /> {t("auth.google.signingIn")}
