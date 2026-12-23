@@ -76,7 +76,7 @@ function InvitationCard({ invitation, onAccept, onDecline, isResponding }) {
         {isPending && (
           <Stack direction={{ xs: "row", sm: "column" }} spacing={1} sx={{ minWidth: 140 }}>
             <Button variant="contained" disabled={isResponding} onClick={() => onAccept(invitation)} sx={{ textTransform: "none" }}>
-              {isResponding ? <CircularProgress size={18} color="inherit" /> : t("invitations.acceptAndApply")}
+              {isResponding ? <CircularProgress size={18} color="inherit" /> : t("invitations.accept")}
             </Button>
             <Button variant="outlined" color="inherit" disabled={isResponding} onClick={() => onDecline(invitation)} sx={{ textTransform: "none" }}>
               {t("invitations.decline")}
@@ -84,8 +84,9 @@ function InvitationCard({ invitation, onAccept, onDecline, isResponding }) {
           </Stack>
         )}
         {invitation.status === InvitationStatus.ACCEPTED && (
-          <Button variant="text" onClick={() => navigate(`/job?id=${job.id}`)} sx={{ textTransform: "none", alignSelf: "center" }}>
-            {t("invitations.viewJob")}
+          // Accepting created the application, so it is tracked in My Jobs.
+          <Button variant="text" onClick={() => navigate("/profile/my-jobs")} sx={{ textTransform: "none", alignSelf: "center" }}>
+            {t("invitations.viewApplication")}
           </Button>
         )}
       </Stack>
@@ -93,7 +94,7 @@ function InvitationCard({ invitation, onAccept, onDecline, isResponding }) {
   );
 }
 
-/** Student page: job invitations sent by employers, with accept (then apply) / decline. */
+/** Student page: job invitations sent by employers, with accept (which also applies) / decline. */
 export default function Invitation() {
   const { t } = useTranslation();
   const dispatch = useDispatch();
@@ -106,6 +107,7 @@ export default function Invitation() {
   const [statusTab, setStatusTab] = useState("");
   const [page, setPage] = useState(1);
   const [declineTarget, setDeclineTarget] = useState(null);
+  const [acceptTarget, setAcceptTarget] = useState(null);
 
   const load = () => dispatch(getMyInvitations({ status: statusTab || undefined, page, limit: PAGE_SIZE }));
 
@@ -124,11 +126,26 @@ export default function Invitation() {
     }
   };
 
-  // Accepting does not create an application: the student is sent to the job page to apply as usual (CV choice etc.).
-  const handleAccept = async (invitation) => {
-    if (await respond(invitation, InvitationStatus.ACCEPTED)) {
-      notification.success({ message: t("invitations.accepted"), placement: "topRight" });
-      navigate(`/job?id=${invitation.jobs?.id ?? invitation.job_id}`);
+  // Accepting submits an application with the student's profile and current CV (done by the BE), so it is
+  // confirmed first. The student stays on this page; the application shows up in My Jobs.
+  const handleConfirmAccept = async () => {
+    const target = acceptTarget;
+    setAcceptTarget(null);
+    if (target && (await respond(target, InvitationStatus.ACCEPTED))) {
+      notification.success({
+        message: t("invitations.accepted"),
+        description: (
+          <button
+            className="text-blue-600 hover:underline cursor-pointer"
+            onClick={() => navigate("/profile/my-jobs")}
+          >
+            {t("invitations.viewApplication")}
+          </button>
+        ),
+        placement: "topRight",
+      });
+      // The item no longer matches the "Pending" tab.
+      if (statusTab) load();
     }
   };
 
@@ -212,7 +229,7 @@ export default function Invitation() {
             <InvitationCard
               key={invitation.id}
               invitation={invitation}
-              onAccept={handleAccept}
+              onAccept={setAcceptTarget}
               onDecline={setDeclineTarget}
               isResponding={respondingId === invitation.id}
             />
@@ -236,6 +253,23 @@ export default function Invitation() {
         centered
       >
         <p>{t("invitations.declineConfirm", { job: declineTarget?.jobs?.title || "" })}</p>
+      </Modal>
+
+      <Modal
+        title={t("invitations.acceptTitle")}
+        open={!!acceptTarget}
+        onCancel={() => setAcceptTarget(null)}
+        onOk={handleConfirmAccept}
+        okText={t("invitations.accept")}
+        cancelText={t("invitations.cancel")}
+        centered
+      >
+        <p>
+          {t("invitations.acceptConfirm", {
+            job: acceptTarget?.jobs?.title || "",
+            company: acceptTarget?.companies?.name || "",
+          })}
+        </p>
       </Modal>
     </Box>
   );
