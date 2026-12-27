@@ -1,4 +1,5 @@
 import { AdminSidebar, AdminTopBar } from "../../components";
+import { ChatbotWidget } from "../../components/chatbot";
 
 
 export default function AdminLayout({ children }) {
@@ -11,6 +12,7 @@ export default function AdminLayout({ children }) {
           {children}
         </main>
       </div>
+      <ChatbotWidget />
     </div>
   );
 }

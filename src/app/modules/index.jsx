@@ -96,6 +96,11 @@ export {
 } from "./services/jobNotificationSubscription";
 export {
   sendChatMessage,
+  sendAgentMessageStream,
+  stopAgentStream,
+  fetchChatSessions,
+  loadSessionMessages,
+  deleteChatSession,
   getChatSuggestions,
   getFAQs,
   getFAQById,
@@ -104,5 +109,6 @@ export {
   closeChatbot,
   addMessage,
   clearMessages,
+  startNewSession,
   setTyping,
 } from "./services/chatbotService";

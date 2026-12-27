@@ -1,6 +1,7 @@
 import { CompanySidebar, TopBar } from "../../components";
 import React from "react";
 import ChatManager from "../../components/chat/ChatManager";
+import { ChatbotWidget } from "../../components/chatbot";
 
 export default function CompanyLayout({ children }) {
   return (
@@ -10,6 +11,7 @@ export default function CompanyLayout({ children }) {
         <TopBar />
         <main className="flex-1 overflow-y-auto">{children}</main>
       </div>
+      <ChatbotWidget />
       <ChatManager />
     </div>
   );
